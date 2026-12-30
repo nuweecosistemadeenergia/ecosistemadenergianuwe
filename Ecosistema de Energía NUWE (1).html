@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ecosistema de Energía · NUWE | Simuladores Interactivos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            nuwe: {
+              cyan: '#45B8C5',
+              cyanDark: '#1E7E89',
+              emerald: '#10B981',
+              amber: '#F59E0B',
+              danger: '#EF4444',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .hub-bg {
+      background: radial-gradient(circle at 50% 34%, #102a33 0%, #071218 58%, #04090d 100%);
+    }
+    html:not(.dark) .hub-bg {
+      background: radial-gradient(circle at 50% 20%, #e0f5f8 0%, #f1f5f9 65%, #e2e8f0 100%);
+    }
+    .portal-card {
+      background: linear-gradient(180deg, rgba(13, 28, 35, 0.92) 0%, rgba(5, 13, 18, 0.96) 100%);
+      border: 1px solid rgba(69, 184, 197, 0.34);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    html:not(.dark) .portal-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid rgba(30, 126, 137, 0.35);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.10);
+    }
+    .portal-card:hover {
+      border-color: #45B8C5;
+      transform: translateY(-4px);
+      box-shadow: 0 28px 70px rgba(69, 184, 197, 0.22);
+    }
+    .icon-box {
+      background: linear-gradient(180deg, #0b1e26 0%, #061116 100%);
+      border: 1px solid rgba(69, 184, 197, 0.35);
+      box-shadow: inset 0 0 18px rgba(69, 184, 197, 0.12);
+    }
+    .btn-cyan {
+      background: #45B8C5;
+      color: #031317;
+    }
+    .btn-cyan:hover {
+      background: #5bd2df;
+    }
+    @keyframes warnPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.28); }
+      50% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+    }
+    .warn-pulse {
+      animation: warnPulse 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="flex min-h-screen flex-col justify-between bg-slate-100 text-slate-900 antialiased dark:bg-[#070d16] dark:text-slate-100">
+
+  <!-- Toast global de notificaciones (sin alert()) -->
+  <div id="globalToast" role="status" aria-live="polite" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-3 rounded-2xl border border-[#45B8C5]/50 bg-[#0b1622] px-4 py-3 text-white shadow-2xl">
+      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#10B981]/20 text-[#10B981]">
+        <i class="fa-solid fa-check"></i>
+      </span>
+      <div>
+        <p id="toastTitle" class="text-xs font-extrabold sm:text-sm">Acción completada</p>
+        <p id="toastDesc" class="text-xs text-slate-300">Listo</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra superior persistente de navegación -->
+  <nav id="topGlobalNav" class="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-[#45B8C5]/30 dark:bg-[#050a11]/95">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
+      <button type="button" onclick="switchView('hub')" class="flex items-center gap-2 font-black tracking-wider text-[#1E7E89] hover:opacity-85 dark:text-[#45B8C5]">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#45B8C5] text-[#031115]">
+          <i class="fa-solid fa-bolt"></i>
+        </span>
+        <span>ECOSISTEMA NUWE</span>
+      </button>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" id="navBtn-hub" onclick="switchView('hub')" class="rounded-lg border border-[#45B8C5] bg-[#45B8C5]/15 px-3 py-1.5 font-extrabold text-[#1E7E89] dark:bg-[#0b232c] dark:text-[#45B8C5]">
+          <i class="fa-solid fa-border-all mr-1"></i> Portada
+        </button>
+        <button type="button" id="navBtn-mod1" onclick="switchView('mod1')" class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-bold text-slate-700 hover:border-[#45B8C5] dark:border-[#1E2D45] dark:bg-[#0B111C] dark:text-slate-200">
+          Módulo 01: Estaciones
+        </button>
+        <button type="button" id="navBtn-mod2" onclick="switchView('mod2')" class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-bold text-slate-700 hover:border-[#45B8C5] dark:border-[#1E2D45] dark:bg-[#0B111C] dark:text-slate-200">
+          Módulo 02: UPS (AC)
+        </button>
+        <button type="button" id="navBtn-mod3" onclick="switchView('mod3')" class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-bold text-slate-700 hover:border-[#45B8C5] dark:border-[#1E2D45] dark:bg-[#0B111C] dark:text-slate-200">
+          Módulo 03: Mini-UPS (DC)
+        </button>
+
+        <button type="button" onclick="toggleGlobalTheme()" title="Alternar modo oscuro / claro" aria-label="Alternar modo oscuro / claro" class="ml-1 flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition hover:border-[#45B8C5] dark:border-slate-700 dark:bg-[#0c1622] dark:text-amber-400">
+          <i class="fa-solid fa-sun hidden dark:inline"></i>
+          <i class="fa-solid fa-moon inline dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 0: PORTADA / HUB PRINCIPAL                                      -->
+  <!-- ===================================================================== -->
+  <section id="view-hub" class="hub-bg relative flex flex-1 flex-col justify-between overflow-hidden">
+    <!-- Marca de agua gigante NUWE -->
+    <div class="pointer-events-none fixed inset-x-0 top-[46%] z-0 flex select-none items-center justify-center overflow-hidden opacity-[0.11]">
+      <span class="font-black tracking-[0.12em] text-[#45B8C5]" style="font-size: clamp(5.5rem, 19vw, 16rem); line-height: 0.9;">NUWE</span>
+    </div>
+
+    <!-- Ilustración lateral izquierda (Estación de energía NUWE) -->
+    <div class="pointer-events-none fixed -left-10 bottom-14 z-0 hidden w-72 opacity-90 xl:block">
+      <svg viewBox="0 0 320 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="24" y="54" width="256" height="246" rx="28" fill="#0d1d24" stroke="#2c5360" stroke-width="4"/>
+        <rect x="38" y="68" width="228" height="218" rx="20" fill="#091419" stroke="#1b3540" stroke-width="2"/>
+        <rect x="64" y="96" width="122" height="62" rx="14" fill="#050b0e" stroke="#2e6775" stroke-width="2.5"/>
+        <circle cx="125" cy="127" r="21" stroke="#22c55e" stroke-width="4"/>
+        <text x="125" y="133" text-anchor="middle" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="18" font-weight="800">100</text>
+        <circle cx="222" cy="108" r="11" fill="#0f2830" stroke="#45B8C5" stroke-width="2"/>
+        <circle cx="222" cy="140" r="11" fill="#0f2830" stroke="#22c55e" stroke-width="2"/>
+        <rect x="56" y="182" width="44" height="44" rx="10" fill="#060e12" stroke="#334c56" stroke-width="2"/>
+        <rect x="112" y="182" width="44" height="44" rx="10" fill="#060e12" stroke="#334c56" stroke-width="2"/>
+        <rect x="168" y="182" width="44" height="44" rx="10" fill="#060e12" stroke="#334c56" stroke-width="2"/>
+        <rect x="224" y="182" width="32" height="44" rx="8" fill="#060e12" stroke="#334c56" stroke-width="2"/>
+        <text x="152" y="264" text-anchor="middle" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="28" font-weight="900" letter-spacing="3">NUWE</text>
+      </svg>
+    </div>
+
+    <!-- Ilustración lateral derecha (UPS + Mini-UPS NUWE) -->
+    <div class="pointer-events-none fixed -right-8 top-28 z-0 hidden w-72 opacity-90 xl:block">
+      <svg viewBox="0 0 320 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(55, 25) rotate(10)">
+          <rect x="0" y="0" width="180" height="215" rx="16" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+          <rect x="14" y="16" width="152" height="183" rx="10" fill="#e2e8f0"/>
+          <text x="130" y="135" fill="#0f766e" font-family="Inter, sans-serif" font-size="22" font-weight="900">NUWE</text>
+          <rect x="28" y="152" width="24" height="34" rx="4" fill="#94a3b8"/>
+        </g>
+        <g transform="translate(115, 200) rotate(-14)">
+          <rect x="0" y="0" width="155" height="82" rx="12" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+          <text x="102" y="48" fill="#0f766e" font-family="Inter, sans-serif" font-size="20" font-weight="900">NUWE</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
+      <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-[#45B8C5]/40 bg-[#081a21] px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#45B8C5]">
+        <i class="fa-solid fa-bolt text-amber-400"></i> PORTAFOLIO OFICIAL · SIMULADORES INTERACTIVOS
+      </div>
+
+      <h1 class="text-center text-4xl font-black uppercase tracking-tight text-slate-900 dark:text-white sm:text-6xl lg:text-7xl lg:leading-[0.98]">
+        ECOSISTEMA DE ENERGÍA <span class="text-[#1E7E89] dark:text-[#45B8C5]">NUWE</span>
+      </h1>
+      <p class="mt-3 text-center text-sm font-medium text-slate-600 dark:text-slate-300 sm:text-lg">
+        Selecciona el simulador que deseas abrir
+      </p>
+
+      <div class="mt-10 grid w-full grid-cols-1 gap-6 md:grid-cols-3">
+        <!-- Tarjeta Módulo 01 -->
+        <button type="button" onclick="switchView('mod1')" class="portal-card group flex flex-col items-center justify-between rounded-3xl px-6 py-8 text-center">
+          <div class="flex flex-col items-center">
+            <div class="icon-box mb-5 flex h-16 w-28 items-center justify-center rounded-2xl">
+              <i class="fa-solid fa-battery-full text-3xl text-emerald-400"></i>
+            </div>
+            <span class="rounded-full border border-slate-200 bg-slate-100 px-4 py-1 font-mono text-[11px] font-bold tracking-[0.22em] text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">MÓDULO 01</span>
+            <h2 class="mt-5 text-xl font-black uppercase leading-snug tracking-wide text-slate-900 dark:text-white sm:text-2xl">
+              ESTACIONES DE<br/>ENERGÍA NUWE
+            </h2>
+          </div>
+          <div class="mt-8 flex items-center gap-2">
+            <span class="btn-cyan rounded-xl px-7 py-2.5 text-sm font-extrabold transition">Ingresar →</span>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-700 transition group-hover:border-[#45B8C5] group-hover:text-[#45B8C5] dark:border-white/15 dark:bg-white/5 dark:text-slate-200">↗</span>
+          </div>
+        </button>
+
+        <!-- Tarjeta Módulo 02 -->
+        <button type="button" onclick="switchView('mod2')" class="portal-card group flex flex-col items-center justify-between rounded-3xl px-6 py-8 text-center">
+          <div class="flex flex-col items-center">
+            <div class="icon-box mb-5 flex h-16 w-28 items-center justify-center rounded-2xl">
+              <i class="fa-solid fa-plug text-3xl text-rose-400"></i>
+            </div>
+            <span class="rounded-full border border-slate-200 bg-slate-100 px-4 py-1 font-mono text-[11px] font-bold tracking-[0.22em] text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">MÓDULO 02</span>
+            <h2 class="mt-5 text-xl font-black uppercase leading-snug tracking-wide text-slate-900 dark:text-white sm:text-2xl">
+              UPS NUWE
+            </h2>
+          </div>
+          <div class="mt-8 flex items-center gap-2">
+            <span class="btn-cyan rounded-xl px-7 py-2.5 text-sm font-extrabold transition">Ingresar →</span>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-700 transition group-hover:border-[#45B8C5] group-hover:text-[#45B8C5] dark:border-white/15 dark:bg-white/5 dark:text-slate-200">↗</span>
+          </div>
+        </button>
+
+        <!-- Tarjeta Módulo 03 -->
+        <button type="button" onclick="switchView('mod3')" class="portal-card group flex flex-col items-center justify-between rounded-3xl px-6 py-8 text-center">
+          <div class="flex flex-col items-center">
+            <div class="icon-box mb-5 flex h-16 w-28 items-center justify-center rounded-2xl">
+              <i class="fa-solid fa-globe text-3xl text-[#45B8C5]"></i>
+            </div>
+            <span class="rounded-full border border-slate-200 bg-slate-100 px-4 py-1 font-mono text-[11px] font-bold tracking-[0.22em] text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">MÓDULO 03</span>
+            <h2 class="mt-5 text-xl font-black uppercase leading-snug tracking-wide text-slate-900 dark:text-white sm:text-2xl">
+              MINI-UPS NUWE (DC)
+            </h2>
+          </div>
+          <div class="mt-8 flex items-center gap-2">
+            <span class="btn-cyan rounded-xl px-7 py-2.5 text-sm font-extrabold transition">Ingresar →</span>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-700 transition group-hover:border-[#45B8C5] group-hover:text-[#45B8C5] dark:border-white/15 dark:bg-white/5 dark:text-slate-200">↗</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pie inferior claro sin badge de Netlify -->
+    <footer class="relative z-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 bg-[#cfd4d7] px-6 py-3 text-slate-900">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="text-xl font-black tracking-tight text-slate-900">NUWE</span>
+        <span class="h-6 w-px bg-slate-400"></span>
+        <span class="text-xl font-black tracking-tight text-[#1aa6b7]">NUWE</span>
+        <span class="text-[11px] font-extrabold uppercase leading-tight tracking-wider text-slate-700">
+          SOLUCIONES DE ENERGÍA Y<br/>PROTECCIÓN PARA CADA ESPACIO
+        </span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 1: MÓDULO 01 - ESTACIONES DE ENERGÍA NUWE                       -->
+  <!-- ===================================================================== -->
+  <section id="view-mod1" class="hidden flex-1 flex-col bg-slate-100 dark:bg-[#070D16]">
+    <div class="border-b border-slate-200 bg-white dark:border-[#1E2D45] dark:bg-[#0B111C]">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="switchView('hub')" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16] dark:text-slate-200">
+            ← Banner Principal
+          </button>
+          <div>
+            <span class="text-sm font-black text-slate-900 dark:text-white">Módulo 01 · Estaciones de Energía LiFePO4</span>
+            <span class="ml-2 rounded border border-[#45B8C5]/40 bg-[#45B8C5]/10 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#1E7E89] dark:text-[#45B8C5]">PORTAFOLIO OFICIAL</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="m1Tab-sim" onclick="m1SwitchTab('sim')" class="rounded-xl border border-[#45B8C5] bg-[#45B8C5]/15 px-3 py-1.5 text-xs font-extrabold text-[#1E7E89] dark:bg-[#0b232c] dark:text-[#45B8C5]">
+            <i class="fa-solid fa-calculator mr-1"></i> 1. Simulador &amp; Tabla
+          </button>
+          <button type="button" id="m1Tab-guide" onclick="m1SwitchTab('guide')" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-[#1E2D45] dark:bg-[#070D16] dark:text-slate-300">
+            <i class="fa-solid fa-book-open mr-1"></i> 2. Guía de Venta
+          </button>
+          <button type="button" id="m1Tab-batt" onclick="m1SwitchTab('batt')" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-[#1E2D45] dark:bg-[#070D16] dark:text-slate-300">
+            <i class="fa-solid fa-car-battery mr-1"></i> 3. Baterías y Compatibilidad
+          </button>
+          <button type="button" id="m1Tab-solar" onclick="m1SwitchTab('solar')" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-[#1E2D45] dark:bg-[#070D16] dark:text-slate-300">
+            <i class="fa-solid fa-solar-panel mr-1"></i> 4. Paneles Solares
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <!-- SUB-VISTA 1: SIMULADOR & TABLA -->
+      <div id="m1Panel-sim" class="space-y-6">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg dark:border-[#1E2D45] dark:bg-[#0B111C] sm:p-6">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full border border-[#10B981]/50 bg-[#10B981]/20 text-sm font-black text-emerald-600 dark:text-[#10B981]">1</span>
+                <h2 class="text-lg font-black tracking-tight sm:text-xl">Selecciona la Estación de Energía Portátil NUWE</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="mr-1 text-xs font-semibold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-wand-magic-sparkles text-[#45B8C5]"></i> Perfiles:</span>
+                <button type="button" onclick="m1ApplyProfile('hogar')" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]">🏠 Hogar Básico</button>
+                <button type="button" onclick="m1ApplyProfile('oficina')" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]">💼 Oficina &amp; Redes</button>
+                <button type="button" onclick="m1ApplyProfile('clima')" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]">❄️ Confort &amp; Clima</button>
+              </div>
+            </div>
+            <span id="m1RecBadge" class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+              Recomendada: NW-01PS
+            </span>
+          </div>
+
+          <div id="m1StationsGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="space-y-5 lg:col-span-7">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg dark:border-[#1E2D45] dark:bg-[#0B111C] sm:p-6">
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full border border-[#10B981]/50 bg-[#10B981]/20 text-sm font-black text-emerald-600 dark:text-[#10B981]">2</span>
+                  <h3 class="text-lg font-black sm:text-xl">Agrega los Equipos del Cliente</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="rounded-full border border-[#45B8C5]/35 bg-[#45B8C5]/10 px-3 py-1 text-xs font-bold text-[#1E7E89] dark:text-[#45B8C5]">
+                    <i class="fa-solid fa-plug mr-1"></i> Consumo en Vatios (W)
+                  </span>
+                  <button type="button" onclick="m1ClearAppliances()" class="text-xs font-bold text-rose-500 hover:underline">
+                    <i class="fa-solid fa-trash mr-1"></i> Limpiar
+                  </button>
+                </div>
+              </div>
+
+              <div class="mb-4 flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-[#1E2D45] dark:bg-[#070D16] sm:flex-row">
+                <select id="m1ApplianceSelect" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:border-[#45B8C5] focus:outline-none dark:border-[#24344D] dark:bg-[#0B111C]"></select>
+                <button type="button" onclick="m1AddSelectedAppliance()" class="rounded-xl bg-[#45B8C5] px-4 py-2.5 text-sm font-extrabold text-slate-950 transition hover:brightness-105">
+                  <i class="fa-solid fa-plus mr-1"></i> Añadir Equipo
+                </button>
+              </div>
+
+              <div id="m1AppliancesList" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+
+              <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070D16]">
+                <div class="mb-3 flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <i class="fa-solid fa-sliders mr-1 text-[#45B8C5]"></i> Vatios adicionales (0 - 10,000 W)
+                  </span>
+                  <button type="button" onclick="m1SetExtraWatts(0)" class="text-xs font-bold text-amber-500 hover:underline">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Cero
+                  </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex items-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 dark:border-[#24344D] dark:bg-black">
+                    <input id="m1ExtraWattsInput" type="number" min="0" max="10000" value="0" oninput="m1RenderAll()" class="w-24 bg-transparent font-mono text-base font-black focus:outline-none" />
+                    <span class="text-sm font-bold text-slate-400">W</span>
+                  </div>
+                  <button type="button" onclick="m1AddExtraWatts(10)" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#0B111C]">+10W</button>
+                  <button type="button" onclick="m1AddExtraWatts(50)" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#0B111C]">+50W</button>
+                  <button type="button" onclick="m1AddExtraWatts(100)" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#0B111C]">+100W</button>
+                  <button type="button" onclick="m1AddExtraWatts(500)" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#0B111C]">+500W</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#45B8C5]/35 bg-[#45B8C5]/10 text-[#1E7E89] dark:text-[#45B8C5]">
+                    <i class="fa-solid fa-lightbulb"></i>
+                  </div>
+                  <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1E7E89] dark:text-[#45B8C5]">TIP EXPRESS PARA ASESOR</span>
+                    <p id="m1TipText" class="mt-1 text-sm font-semibold"></p>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <button type="button" onclick="m1PrevTip()" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                  <button type="button" onclick="m1NextTip()" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-5 lg:col-span-5">
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-300">RESULTADO DE SIMULACIÓN</h3>
+                <span id="m1SimModelPill" class="rounded-full border border-[#45B8C5]/40 bg-[#45B8C5]/10 px-3 py-1 font-mono text-xs font-bold text-[#1E7E89] dark:text-[#45B8C5]">NW-01PS (200W)</span>
+              </div>
+
+              <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center dark:border-[#1E2D45] dark:bg-[#070D16]">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-slate-400">AUTONOMÍA REAL ESTIMADA</p>
+                <div id="m1AutonomyBig" class="mt-2 font-mono text-4xl font-black text-emerald-600 dark:text-[#10B981] sm:text-5xl">0 min</div>
+                <p id="m1AutonomySub" class="mt-2 text-xs text-slate-500 dark:text-slate-400">Equivalente exacto redondeado a 0 minutos de respaldo.</p>
+                <div id="m1OverloadAlert" class="mt-3 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-700 dark:text-amber-300"></div>
+              </div>
+
+              <div class="mt-4 space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-500 dark:text-slate-400">Carga Total Conectada</span>
+                  <span class="font-bold">Capacidad Máxima</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span id="m1TotalWattsText" class="font-mono text-2xl font-black">0 W</span>
+                  <span id="m1MaxWattsText" class="font-mono text-sm font-bold text-slate-500 dark:text-slate-300">200 W (0%)</span>
+                </div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#111b2a]">
+                  <div id="m1LoadBar" class="h-full rounded-full bg-[#10B981] transition-all" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div id="m1PeakSection" class="mt-4 space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-500 dark:text-slate-400">Pico de Arranque Estimado</span>
+                  <span id="m1PeakText" class="font-mono font-bold">0 / 400 W</span>
+                </div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#111b2a]">
+                  <div id="m1PeakBar" class="h-full rounded-full bg-[#45B8C5] transition-all" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070D16]">
+                <div class="mb-3 flex items-center justify-between text-xs">
+                  <span class="font-bold"><i class="fa-solid fa-microchip mr-1.5 text-[#45B8C5]"></i> Desglose Técnico</span>
+                  <span class="font-bold text-emerald-600 dark:text-[#10B981]">Factor Real: 85%</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">QUÍMICA / V</p>
+                    <p id="m1ChemVoltText" class="mt-1 text-xs font-black">LiFePO4 · 120V</p>
+                  </div>
+                  <div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">WH NOMINALES</p>
+                    <p id="m1NominalWhText" class="mt-1 font-mono text-sm font-black">170 Wh</p>
+                  </div>
+                  <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-2.5">
+                    <p class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">WH ÚTILES</p>
+                    <p id="m1UsefulWhText" class="mt-1 font-mono text-sm font-black text-emerald-700 dark:text-[#10B981]">144,5 Wh</p>
+                  </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#1E2D45] dark:bg-black/70">
+                  <span class="text-slate-400">Fórmula: <code class="font-mono text-[#1E7E89] dark:text-[#45B8C5]">Wh Útiles ÷ W</code></span>
+                  <span id="m1FormulaLoadText" class="font-mono font-bold">0 W</span>
+                </div>
+                <p id="m1MahRefNote" class="mt-2 text-right font-mono text-xs text-slate-400">Ref: ≈ 53 125 mAh</p>
+              </div>
+
+              <div id="m1RecBox" class="mt-4 rounded-xl border border-[#45B8C5]/35 bg-[#45B8C5]/10 p-3.5 text-xs sm:text-sm"></div>
+
+              <button type="button" onclick="m1CopyWhatsApp()" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-xs font-black text-slate-950 transition hover:brightness-105 sm:text-sm">
+                <i class="fa-brands fa-whatsapp text-base"></i> Copiar Cotización para WhatsApp
+              </button>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <h4 class="mb-4 text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-300">COMPARATIVA VISUAL DE AUTONOMÍA</h4>
+              <div id="m1ChartBars" class="flex h-40 items-end justify-between gap-2 border-b border-l border-slate-200 px-3 pt-4 dark:border-[#1E2D45]"></div>
+              <div id="m1ChartLabels" class="mt-2 flex justify-between gap-2 px-3 font-mono text-[11px] font-bold text-slate-400"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg dark:border-[#1E2D45] dark:bg-[#0B111C] sm:p-6">
+          <h3 class="text-base font-black uppercase tracking-wider sm:text-lg">
+            <i class="fa-solid fa-list-check mr-2 text-[#45B8C5]"></i> TABLA DE RESPALDO SIMULTÁNEO (MODELOS OFICIALES NUWE)
+          </h3>
+          <p id="m1TableSubtitle" class="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm"></p>
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full min-w-[780px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-400 dark:border-[#1E2D45]">
+                  <th class="px-3 py-3">Modelo</th>
+                  <th class="px-3 py-3">Capacidad (Wh / Ref. mAh)</th>
+                  <th class="px-3 py-3">Voltaje</th>
+                  <th class="px-3 py-3">Inversor Nominal</th>
+                  <th class="px-3 py-3">Pico Máximo</th>
+                  <th class="px-3 py-3">Batería</th>
+                  <th class="px-3 py-3 text-right">Autonomía Estimada</th>
+                </tr>
+              </thead>
+              <tbody id="m1ComparisonTableBody" class="divide-y divide-slate-200 dark:divide-[#132033]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA 2: GUÍA DE VENTA -->
+      <div id="m1Panel-guide" class="hidden space-y-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 dark:border-[#1E2D45]">
+          <div>
+            <span class="rounded-full border border-[#45B8C5]/40 bg-[#45B8C5]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5]">ESTRATEGIA COMERCIAL · GARANTÍA 1 AÑO</span>
+            <h3 class="mt-2 text-2xl font-black">Guía de Venta Consultiva NUWE</h3>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Argumentos clave para recomendar cada estación de energía LiFePO4 según la carga real.</p>
+          </div>
+          <button type="button" onclick="m1SwitchTab('sim')" class="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2 text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]">← Volver al Simulador</button>
+        </div>
+        <div id="m1GuideCardsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
+      <!-- SUB-VISTA 3: BATERÍAS Y COMPATIBILIDAD -->
+      <div id="m1Panel-batt" class="hidden space-y-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 dark:border-[#1E2D45]">
+          <div>
+            <span class="rounded-full border border-[#45B8C5]/40 bg-[#45B8C5]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5]">MÓDULOS DE EXPANSIÓN NUWE</span>
+            <h3 class="mt-2 text-2xl font-black">Baterías de Expansión y Compatibilidad</h3>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Ampliación de autonomía en cascada con los modelos NW-38B y NW-50B.</p>
+          </div>
+          <button type="button" onclick="m1SwitchTab('sim')" class="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2 text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]">← Volver al Simulador</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070D16]">
+            <div class="flex justify-between">
+              <div><span class="text-xs font-extrabold uppercase text-[#1E7E89] dark:text-[#45B8C5]">BLINDAJE ENERGÉTICO</span><h4 class="text-xl font-black">Modelo NW-38B</h4></div>
+              <span class="rounded-xl border px-3 py-1 font-mono text-sm font-bold dark:border-[#24344D]">3,840 Wh</span>
+            </div>
+            <p class="mt-3 text-sm"><strong>Puerto:</strong> <span class="font-mono font-bold text-[#45B8C5]">MJ32</span> · Conexión en cascada inteligente sin desconectar equipos.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070D16]">
+            <div class="flex justify-between">
+              <div><span class="text-xs font-extrabold uppercase text-emerald-600 dark:text-[#10B981]">EXPANSIÓN CONTINUA</span><h4 class="text-xl font-black">Modelo NW-50B</h4></div>
+              <span class="rounded-xl border px-3 py-1 font-mono text-sm font-bold dark:border-[#24344D]">5,120 Wh</span>
+            </div>
+            <p class="mt-3 text-sm"><strong>Puerto:</strong> <span class="font-mono font-bold text-[#45B8C5]">XT120</span> · Reserva masiva para electrodomésticos esenciales.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-[#1E2D45]">
+          <table class="w-full text-left text-sm">
+            <thead><tr class="border-b border-slate-200 dark:border-[#1E2D45]"><th class="px-4 py-3">Estación Principal</th><th class="px-4 py-3">Batería NW-38B</th><th class="px-4 py-3">Batería NW-50B</th></tr></thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-[#132033]">
+              <tr><td class="px-4 py-3 font-black">NW-15PS</td><td class="px-4 py-3">Máximo 2 unidades permitidas</td><td class="px-4 py-3 text-slate-400">—</td></tr>
+              <tr><td class="px-4 py-3 font-black">NW-30PS</td><td class="px-4 py-3 text-slate-400">—</td><td class="px-4 py-3">Máximo 1 unidad</td></tr>
+              <tr><td class="px-4 py-3 font-black">NW-50PS</td><td class="px-4 py-3 text-slate-400">—</td><td class="px-4 py-3">Máximo 6 unidades</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA 4: PANELES SOLARES -->
+      <div id="m1Panel-solar" class="hidden space-y-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 dark:border-[#1E2D45]">
+          <div>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#45B8C5]/40 bg-[#45B8C5]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5]">
+              <i class="fa-solid fa-solar-panel"></i> ENERGÍA FOTOVOLTAICA NUWE
+            </span>
+            <h3 class="mt-2 text-2xl font-black text-slate-900 dark:text-white">Paneles Solares y Optimización</h3>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Carga estaciones de energía y mantén equipos operativos con los modelos solares oficiales NW-100SP, NW-200SP y NW-300SP.</p>
+          </div>
+          <button type="button" onclick="m1SwitchTab('sim')" class="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2 text-xs font-bold hover:border-[#45B8C5] dark:border-[#24344D] dark:bg-[#070D16]">
+            ← Volver al Simulador
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070D16]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-[#10B981]">PORTÁTIL LIGERO</span>
+              <span class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-800 dark:border-[#24344D] dark:bg-[#0B111C] dark:text-white">Máx. 100W</span>
+            </div>
+            <h4 class="mt-3 text-2xl font-black text-slate-900 dark:text-white">Modelo NW-100SP</h4>
+            <p class="mt-0.5 text-sm font-semibold text-[#1E7E89] dark:text-[#45B8C5]">"Energía Solar en Movimiento"</p>
+            <div class="mt-4 space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p><i class="fa-solid fa-bolt mr-1.5 text-amber-400"></i> <strong class="text-slate-900 dark:text-white">Potencia Máxima:</strong> 100W</p>
+              <p><i class="fa-solid fa-plug mr-1.5 text-purple-400"></i> <strong class="text-slate-900 dark:text-white">Puerto:</strong> <span class="font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">MC4 a DC5521</span></p>
+            </div>
+            <p class="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300"><strong class="text-slate-900 dark:text-white">Uso Recomendado:</strong> Panel compacto y ligero ideal para dispositivos móviles, cámaras y estaciones de nivel básico en salidas cortas.</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070D16]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-[#10B981]">POTENCIA MEDIA</span>
+              <span class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-800 dark:border-[#24344D] dark:bg-[#0B111C] dark:text-white">Máx. 200W</span>
+            </div>
+            <h4 class="mt-3 text-2xl font-black text-slate-900 dark:text-white">Modelo NW-200SP</h4>
+            <p class="mt-0.5 text-sm font-semibold text-[#1E7E89] dark:text-[#45B8C5]">"Eficiencia y Portabilidad"</p>
+            <div class="mt-4 space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p><i class="fa-solid fa-bolt mr-1.5 text-amber-400"></i> <strong class="text-slate-900 dark:text-white">Potencia Máxima:</strong> 200W</p>
+              <p><i class="fa-solid fa-plug mr-1.5 text-purple-400"></i> <strong class="text-slate-900 dark:text-white">Puerto:</strong> <span class="font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">XT60</span></p>
+            </div>
+            <p class="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300"><strong class="text-slate-900 dark:text-white">Uso Recomendado:</strong> Equilibrio perfecto de potencia media para alimentar estaciones de gama media durante campamentos prolongados o apagones.</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070D16]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-[#10B981]">ALTO RENDIMIENTO</span>
+              <span class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-800 dark:border-[#24344D] dark:bg-[#0B111C] dark:text-white">Máx. 300W</span>
+            </div>
+            <h4 class="mt-3 text-2xl font-black text-slate-900 dark:text-white">Modelo NW-300SP</h4>
+            <p class="mt-0.5 text-sm font-semibold text-[#1E7E89] dark:text-[#45B8C5]">"Compacta, Resistente y Eficiente"</p>
+            <div class="mt-4 space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p><i class="fa-solid fa-bolt mr-1.5 text-amber-400"></i> <strong class="text-slate-900 dark:text-white">Potencia Máxima:</strong> 300W</p>
+              <p><i class="fa-solid fa-plug mr-1.5 text-purple-400"></i> <strong class="text-slate-900 dark:text-white">Puerto:</strong> <span class="font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">XT60</span></p>
+            </div>
+            <p class="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300"><strong class="text-slate-900 dark:text-white">Uso Recomendado:</strong> Alto rendimiento diseñado para recarga rápida de estaciones de gran capacidad y respaldo doméstico robusto.</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-[#1E2D45] dark:bg-[#070D16]">
+          <h4 class="mb-4 flex items-center gap-2 text-base font-black text-slate-900 dark:text-white">
+            <i class="fa-solid fa-gear text-emerald-600 dark:text-[#10B981]"></i> Optimización Fotovoltaica (Recomendaciones de Uso)
+          </h4>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p class="font-bold text-[#1E7E89] dark:text-[#45B8C5]"><i class="fa-solid fa-compass mr-1.5"></i> Orientación</p>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">Enfocar directamente a los rayos perpendiculares del sol.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p class="font-bold text-rose-500 dark:text-rose-400"><i class="fa-solid fa-ban mr-1.5"></i> Cero Sombras</p>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">Incluso una pequeña sombra reduce el rendimiento hasta un 50%.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p class="font-bold text-emerald-600 dark:text-[#10B981]"><i class="fa-solid fa-mountain-sun mr-1.5"></i> Ángulo Óptimo</p>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">Ajustar según la latitud (30°-45°) para captación máxima.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <p class="font-bold text-[#1E7E89] dark:text-[#45B8C5]"><i class="fa-solid fa-broom mr-1.5"></i> Limpieza</p>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">Mantener la superficie libre de polvo para evitar micro-sombras.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 2: MÓDULO 02 - UPS NUWE SERIE UP (AC)                           -->
+  <!-- ===================================================================== -->
+  <section id="view-mod2" class="hidden flex-1 flex-col bg-slate-100 dark:bg-[#0f172a]">
+    <div class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="switchView('hub')" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:border-[#45B8C5] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            ← Banner Principal
+          </button>
+          <div>
+            <span class="text-sm font-black text-slate-900 dark:text-white">Módulo 02 · UPS NUWE Serie UP (AC)</span>
+            <span class="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">Simulador técnico de respaldo</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openSalesModal('ups')" class="flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-extrabold text-amber-800 hover:bg-amber-500/25 dark:text-amber-300">
+            <i class="fa-solid fa-lightbulb"></i> Argumentos de Venta
+          </button>
+          <button type="button" onclick="m2Reset()" class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-rose-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <i class="fa-solid fa-rotate-right"></i> Reiniciar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <div>
+        <h2 class="mb-4 flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#45B8C5] text-xs font-black text-slate-950">1</span>
+          Selecciona el Modelo de UPS NUWE
+        </h2>
+        <div id="m2ModelsGrid" class="grid grid-cols-1 gap-5 md:grid-cols-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div class="space-y-5 lg:col-span-7">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg dark:border-slate-700/80 dark:bg-slate-800/80">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#10B981] text-xs font-black text-slate-950">2</span>
+                Agrega los Equipos del Cliente
+              </h3>
+              <span class="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                <i class="fa-solid fa-plug mr-1 text-[#10B981]"></i> Consumo estimado en Vatios (W)
+              </span>
+            </div>
+
+            <div id="m2EquipmentList" class="space-y-5"></div>
+
+            <div class="mt-6 border-t border-slate-200 pt-5 dark:border-slate-700/80">
+              <h4 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300">
+                <i class="fa-solid fa-plus-circle text-[#45B8C5]"></i> Agregar Equipo Personalizado (Opcional)
+              </h4>
+              <form onsubmit="m2AddCustom(event)" class="flex flex-col gap-2.5 sm:flex-row">
+                <input type="text" id="m2CustomName" placeholder="Ej. Punto Bancario, Cámara DVR, Servidor..." required class="flex-grow rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#45B8C5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                <div class="flex gap-2">
+                  <div class="relative w-32 sm:w-28">
+                    <input type="number" id="m2CustomWatts" placeholder="Vatios" min="1" max="5000" required class="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-8 text-sm text-slate-900 focus:border-[#45B8C5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                    <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">W</span>
+                  </div>
+                  <button type="submit" class="whitespace-nowrap rounded-xl bg-[#45B8C5] px-4 py-2.5 text-sm font-extrabold text-slate-950 transition hover:brightness-105">
+                    <i class="fa-solid fa-plus mr-1"></i> Añadir
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-800">
+            <div id="m2TopBar" class="absolute inset-x-0 top-0 h-1.5 bg-[#10B981] transition-colors"></div>
+
+            <div class="mb-4 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resultado de Simulación</span>
+              <span id="m2ModelBadge" class="rounded-full border border-[#45B8C5]/30 bg-[#45B8C5]/15 px-3 py-1 font-mono text-xs font-bold text-[#1E7E89] dark:text-[#45B8C5]">
+                NW-A08UP (480W)
+              </span>
+            </div>
+
+            <div class="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center dark:border-slate-700/80 dark:bg-slate-900/90">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Autonomía Real Estimada</p>
+              <div id="m2AutonomyDisplay" class="my-1 font-mono text-3xl font-black text-emerald-600 dark:text-[#10B981] sm:text-4xl">0 min</div>
+              <p id="m2AutonomySub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Selecciona equipos para calcular el tiempo de respaldo</p>
+            </div>
+
+            <div class="mb-5">
+              <div class="mb-2 flex items-end justify-between">
+                <div>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400">Carga Total Conectada</span>
+                  <span id="m2TotalWatts" class="font-mono text-2xl font-black text-slate-900 dark:text-white">0 W</span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-xs text-slate-500 dark:text-slate-400">Capacidad Máxima</span>
+                  <span id="m2MaxWatts" class="font-mono text-sm font-bold text-slate-700 dark:text-slate-300">480 W (0%)</span>
+                </div>
+              </div>
+              <div class="h-3.5 w-full overflow-hidden rounded-full border border-slate-300 bg-slate-200 p-0.5 dark:border-slate-700 dark:bg-slate-900">
+                <div id="m2LoadBar" class="h-full rounded-full bg-[#10B981] transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div id="m2AlertsContainer" class="mb-5 space-y-3"></div>
+
+            <div class="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700/60 dark:bg-slate-900/60">
+              <div class="mb-2 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700 dark:text-slate-300"><i class="fa-solid fa-microchip mr-1.5 text-[#45B8C5]"></i> Desglose Técnico del Banco</span>
+                <span class="font-bold text-emerald-600 dark:text-[#10B981]">Factor Real: 40%</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div class="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700/50 dark:bg-slate-800/80">
+                  <span class="block text-[10px] uppercase text-slate-400">Baterías</span>
+                  <span id="m2TechBatt" class="mt-0.5 block font-mono text-xs font-bold">12V / 9Ah</span>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700/50 dark:bg-slate-800/80">
+                  <span class="block text-[10px] uppercase text-slate-400">Wh Nominales</span>
+                  <span id="m2TechNom" class="mt-0.5 block font-mono text-xs font-bold">108 Wh</span>
+                </div>
+                <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2">
+                  <span class="block text-[10px] uppercase text-emerald-700 dark:text-[#10B981]">Wh Reales</span>
+                  <span id="m2TechReal" class="mt-0.5 block font-mono text-xs font-extrabold text-emerald-700 dark:text-[#10B981]">43.2 Wh</span>
+                </div>
+              </div>
+              <p class="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Fórmula: <code class="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[#1E7E89] dark:bg-slate-950 dark:text-[#45B8C5]">Min = (Wh Reales ÷ Consumo W) × 60</code>
+              </p>
+            </div>
+
+            <div id="m2ActiveCart" class="mb-5 hidden">
+              <div class="mb-2 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700 dark:text-slate-300">Equipos en esta cotización:</span>
+                <span id="m2ActiveCount" class="text-slate-400">0 equipos</span>
+              </div>
+              <div id="m2ActiveList" class="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+
+            <button type="button" onclick="m2CopyWhatsApp()" class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-xs font-black text-slate-950 transition hover:brightness-105 sm:text-sm">
+              <i class="fa-brands fa-whatsapp text-base"></i> Copiar Resumen para WhatsApp
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 3: MÓDULO 03 - MINI-UPS NUWE (DC)                               -->
+  <!-- ===================================================================== -->
+  <section id="view-mod3" class="hidden flex-1 flex-col bg-slate-100 dark:bg-[#070d14]">
+    <div class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0c1622]">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="switchView('hub')" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:border-[#45B8C5] dark:border-slate-700 dark:bg-[#070d14] dark:text-slate-200">
+            ← Banner Principal
+          </button>
+          <div>
+            <span class="text-sm font-black text-slate-900 dark:text-white">Módulo 03 · Mini-UPS NUWE (DC)</span>
+            <span class="ml-2 font-mono text-xs font-bold text-[#10B981]">18W &amp; 36W</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openSalesModal('mini')" class="flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-extrabold text-amber-800 hover:bg-amber-500/25 dark:text-amber-300">
+            <i class="fa-solid fa-lightbulb"></i> Argumentos de Venta
+          </button>
+          <button type="button" onclick="m3Reset()" class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#070d14] dark:text-slate-200">
+            <i class="fa-solid fa-rotate-right"></i> Reiniciar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <div>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#45B8C5] font-mono text-xs font-black text-slate-950">1</span>
+            <h2 class="text-base font-extrabold sm:text-xl">Selecciona el Modelo de Mini-UPS NUWE</h2>
+          </div>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Respaldo DC directo para módem, router y red</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <article id="m3Card-18W" onclick="m3SelectModel('18W')" role="button" tabindex="0" class="relative cursor-pointer rounded-2xl border-2 border-[#45B8C5] bg-white p-5 shadow-lg transition dark:bg-[#0c1622] sm:p-6">
+            <span id="m3Pill-18W" class="absolute -top-3 right-5 rounded-full bg-[#45B8C5] px-3 py-0.5 font-mono text-[11px] font-black uppercase text-slate-950">SELECCIONADO</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5]">"Internet Imparable"</span>
+              <span class="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-xs font-extrabold dark:border-slate-700 dark:bg-[#111e2e]">10,400 mAh · 18W</span>
+            </div>
+            <h3 class="mt-2 text-xl font-black sm:text-2xl">Modelo Mini-UPS 18W</h3>
+            <div class="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-[#070d14] sm:text-sm">
+              <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Capacidad útil (85% real):</span><span class="font-mono font-extrabold text-emerald-700 dark:text-[#10B981]">~8,840 mAh reales</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Puerto DC:</span><span class="text-right font-mono font-bold">1 salida DC (9V / 12V hasta 1A) + USB 5V/Tipo-C y PoE</span></div>
+            </div>
+            <p class="mt-3 text-xs text-slate-600 dark:text-slate-400 sm:text-sm"><strong class="text-slate-800 dark:text-slate-200">Ideal para:</strong> 1 router o módem de 9V/12V con respaldo continuo compacto.</p>
+          </article>
+
+          <article id="m3Card-36W" onclick="m3SelectModel('36W')" role="button" tabindex="0" class="relative cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 transition dark:border-slate-800 dark:bg-[#0c1622] sm:p-6">
+            <span id="m3Pill-36W" class="hidden">SELECCIONADO</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5]">"Compacto y Eficiente"</span>
+              <span class="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-xs font-extrabold dark:border-slate-700 dark:bg-[#111e2e]">20,000 mAh · 36W</span>
+            </div>
+            <h3 class="mt-2 text-xl font-black sm:text-2xl">Modelo Mini-UPS 36W</h3>
+            <div class="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-[#070d14] sm:text-sm">
+              <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Capacidad útil (85% real):</span><span class="font-mono font-extrabold text-emerald-700 dark:text-[#10B981]">~17,000 mAh reales</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Puerto DC:</span><span class="text-right font-mono font-bold">Multipuerto (5V / 9V / 12V hasta 2A) + USB/Tipo-C y PoE</span></div>
+            </div>
+            <p class="mt-3 text-xs text-slate-600 dark:text-slate-400 sm:text-sm"><strong class="text-slate-800 dark:text-slate-200">Ideal para:</strong> Fibra óptica (ONT) + router simultáneos con mayor autonomía real.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="space-y-5 lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#45B8C5] font-mono text-xs font-black text-slate-950">2</span>
+              <h3 class="text-base font-extrabold sm:text-xl">Agrega los Equipos del Cliente</h3>
+            </div>
+            <span class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-bold dark:border-slate-800 dark:bg-[#0c1622]">
+              <span class="h-2 w-2 rounded-full bg-[#10B981]"></span> Consumo operativo real (W)
+            </span>
+          </div>
+
+          <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0c1622] sm:p-5">
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <div class="text-sm font-extrabold">Perfil de Consumo del Equipo en la Vida Real</div>
+                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  La etiqueta indica el máximo; en uso real un router gasta entre <strong class="text-[#1E7E89] dark:text-[#45B8C5]">50% y 70%</strong>.
+                </p>
+              </div>
+              <div class="inline-flex shrink-0 flex-wrap rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-[#070d14]">
+                <button id="m3ModeReal" type="button" onclick="m3SetUsageMode('real')" class="rounded-lg bg-[#45B8C5] px-2.5 py-1.5 font-mono text-xs font-black text-slate-950">Real Diario (60%)</button>
+                <button id="m3ModeHeavy" type="button" onclick="m3SetUsageMode('heavy')" class="rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">Tráfico Alto (75%)</button>
+                <button id="m3ModeMax" type="button" onclick="m3SetUsageMode('max')" class="rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">Etiqueta Máx (100%)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 border-t border-slate-200 pt-3.5 dark:border-slate-800 sm:grid-cols-2">
+              <div>
+                <div class="flex justify-between text-xs">
+                  <label for="m3UsageSlider" class="font-bold">Consumo Real vs. Cargador</label>
+                  <span id="m3UsageLabel" class="font-mono font-extrabold text-[#1E7E89] dark:text-[#45B8C5]">60%</span>
+                </div>
+                <input id="m3UsageSlider" type="range" min="35" max="100" step="5" value="60" oninput="m3SetCustomUsage(this.value)" class="mt-1.5 h-2 w-full cursor-pointer accent-[#45B8C5]" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs">
+                  <label for="m3EffSlider" class="font-bold">Rendimiento Real Batería</label>
+                  <span id="m3EffLabel" class="font-mono font-extrabold text-emerald-700 dark:text-[#10B981]">85%</span>
+                </div>
+                <input id="m3EffSlider" type="range" min="60" max="95" step="1" value="85" oninput="m3SetCustomEff(this.value)" class="mt-1.5 h-2 w-full cursor-pointer accent-[#10B981]" />
+              </div>
+            </div>
+          </div>
+
+          <div id="m3CatalogContainer" class="space-y-5"></div>
+
+          <div class="rounded-2xl border border-[#45B8C5]/45 bg-white p-4 dark:border-[#45B8C5]/35 dark:bg-[#0c1622] sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold sm:text-base"><span class="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#45B8C5]"></span>Barra Libre de Consumo (W / Voltaje × Corriente)</h4>
+                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Ajusta cualquier carga libre en W o calcula Voltaje × Amperaje.</p>
+              </div>
+              <button type="button" onclick="m3ClearFreeBar()" class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-mono text-xs font-bold hover:border-slate-400 dark:border-slate-700 dark:bg-[#070d14]">Limpiar barra</button>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
+              <div class="sm:col-span-7">
+                <div class="flex justify-between text-xs">
+                  <label for="m3FreeSlider" class="font-bold">Deslizador Carga Libre (0 W – 36 W)</label>
+                  <span id="m3FreeSliderBadge" class="font-mono font-extrabold text-[#1E7E89] dark:text-[#45B8C5]">0 W</span>
+                </div>
+                <input id="m3FreeSlider" type="range" min="0" max="36" step="0.5" value="0" oninput="m3SetFreeSlider(this.value)" class="mt-2 h-2 w-full cursor-pointer accent-[#45B8C5]" />
+              </div>
+              <div class="sm:col-span-5">
+                <label for="m3FreeInput" class="block text-xs font-bold">Vatios Libres Directos (W)</label>
+                <div class="mt-1.5 flex items-center gap-2">
+                  <input id="m3FreeInput" type="number" min="0" max="120" step="0.5" value="0" oninput="m3SetFreeInput(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-sm font-extrabold focus:border-[#45B8C5] focus:outline-none dark:border-slate-700 dark:bg-[#070d14]" />
+                  <span class="font-mono text-sm font-bold text-slate-400">W</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-3 border-t border-slate-200 pt-3.5 dark:border-slate-800 sm:grid-cols-3 sm:items-end">
+              <div>
+                <label for="m3FreeVolt" class="block font-mono text-xs font-bold uppercase text-slate-500">Voltaje (V)</label>
+                <select id="m3FreeVolt" onchange="m3ApplyFreeVA()" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs font-bold focus:border-[#45B8C5] focus:outline-none dark:border-slate-700 dark:bg-[#070d14] sm:text-sm">
+                  <option value="5">5V DC / USB</option>
+                  <option value="9">9V DC</option>
+                  <option value="12" selected>12V DC</option>
+                  <option value="15">15V PoE</option>
+                  <option value="24">24V PoE</option>
+                </select>
+              </div>
+              <div>
+                <label for="m3FreeAmp" class="block font-mono text-xs font-bold uppercase text-slate-500">Corriente (A)</label>
+                <input id="m3FreeAmp" type="number" min="0" max="5" step="0.1" value="0" oninput="m3ApplyFreeVA()" placeholder="Ej. 0.8" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs font-bold focus:border-[#45B8C5] focus:outline-none dark:border-slate-700 dark:bg-[#070d14] sm:text-sm" />
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-xs dark:border-slate-800 dark:bg-[#070d14]">
+                <span class="text-slate-500">Aporte real libre: </span>
+                <strong id="m3FreeContrib" class="text-[#10B981]">0 W</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="space-y-4 rounded-2xl border border-slate-200 border-t-2 border-t-[#10B981] bg-white p-5 shadow-lg dark:border-slate-800 dark:border-t-[#10B981] dark:bg-[#0c1622] sm:p-6">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">RESULTADO DE SIMULACIÓN</span>
+              <span id="m3ModelBadge" class="rounded-full border border-[#45B8C5]/40 bg-[#45B8C5]/10 px-3 py-1 font-mono text-xs font-extrabold text-[#1E7E89] dark:text-[#45B8C5]">10,400 mAh · 18W</span>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center dark:border-slate-800 dark:bg-[#070d14]">
+              <div class="font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-[#10B981]">TIEMPO REAL ESTIMADO</div>
+              <div id="m3AutonomyVal" class="mt-2 font-mono text-4xl font-black text-emerald-600 dark:text-[#10B981] sm:text-5xl">0 min</div>
+              <p id="m3AutonomySub" class="mt-2 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">Agrega equipos para ver su duración real</p>
+              <div class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0c1622] dark:text-slate-400">
+                <span>Ref. teórica sin pérdidas:</span>
+                <strong id="m3TheoRef" class="text-slate-700 dark:text-slate-200">0 min</strong>
+              </div>
+            </div>
+
+            <div id="m3WarnBox" class="warn-pulse hidden rounded-xl border border-[#F59E0B] bg-amber-500/10 p-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-black uppercase text-amber-800 dark:text-amber-300">Alerta de Puerto o Capacidad</span>
+                <button id="m3Switch36Btn" type="button" onclick="m3SelectModel('36W')" class="hidden rounded-lg bg-[#F59E0B] px-2.5 py-1 font-mono text-xs font-black uppercase text-slate-950">Pasar a 36W</button>
+              </div>
+              <ul id="m3WarnList" class="mt-2 space-y-1 text-xs font-semibold text-amber-900 dark:text-amber-200"></ul>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#070d14]">
+              <div class="flex items-center justify-between text-xs sm:text-sm">
+                <span class="font-bold text-slate-600 dark:text-slate-400">Carga Real Conectada</span>
+                <span id="m3ActiveLoad" class="font-mono font-black">0 W</span>
+              </div>
+              <div class="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Capacidad máxima del modelo</span>
+                <span id="m3MaxLoad" class="font-mono font-bold">18 W (0%)</span>
+              </div>
+              <div class="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <div id="m3CapBar" class="h-full rounded-full bg-[#10B981] transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#070d14]">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono font-bold">Desglose Técnico del Banco</span>
+                <span id="m3EffBadge" class="font-mono font-extrabold text-[#1E7E89] dark:text-[#45B8C5]">Rendimiento Real: 85%</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-[#0c1622]">
+                  <div class="font-mono text-[10px] uppercase text-slate-400">BATERÍA</div>
+                  <div id="m3BreakMah" class="mt-0.5 font-mono text-xs font-extrabold">10,400 mAh</div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-[#0c1622]">
+                  <div class="font-mono text-[10px] uppercase text-slate-400">POTENCIA MÁX.</div>
+                  <div id="m3BreakMaxW" class="mt-0.5 font-mono text-xs font-extrabold">18 W</div>
+                </div>
+                <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-2.5">
+                  <div class="font-mono text-[10px] uppercase text-emerald-700 dark:text-[#10B981]">MAH REALES</div>
+                  <div id="m3BreakRealMah" class="mt-0.5 font-mono text-xs font-black text-emerald-700 dark:text-[#10B981]">8,840 mAh</div>
+                </div>
+              </div>
+              <div class="rounded-lg bg-slate-200/70 px-3 py-2 font-mono text-[11px] dark:bg-[#111e2e]">
+                Fórmula: <span class="font-semibold">Min Reales = ((mAh × 3.7V × Rend.) ÷ 1000 ÷ Consumo W) × 60</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="m3CopyWhatsApp()" class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#45B8C5] px-4 py-3 text-xs font-black text-slate-950 transition hover:brightness-105 sm:text-sm">
+              <i class="fa-brands fa-whatsapp text-base"></i> Copiar Resumen para WhatsApp
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL DE ARGUMENTOS DE VENTA (UPS Y MINI-UPS) -->
+  <div id="salesModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-2xl dark:border-[#1E2D45] dark:bg-[#0c1622] dark:text-slate-100">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-[#1E2D45]">
+        <div>
+          <span id="salesModalTag" class="rounded-md bg-amber-500/20 px-2.5 py-0.5 font-mono text-xs font-black uppercase text-amber-800 dark:text-[#FBBF24]">Guía Práctica de Venta</span>
+          <h3 id="salesModalTitle" class="mt-1.5 text-lg font-black sm:text-2xl">Argumentos Comerciales NUWE</h3>
+          <p id="salesModalSubtitle" class="hidden text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button type="button" onclick="closeSalesModal()" aria-label="Cerrar modal" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-[#1E2D45] dark:bg-[#070d14] dark:text-slate-300 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="salesModalBody" class="mt-5 space-y-4 text-xs leading-relaxed sm:text-sm"></div>
+      <div class="mt-6 flex justify-end border-t border-slate-200 pt-4 dark:border-[#1E2D45]">
+        <button id="salesModalCloseBtn" type="button" onclick="closeSalesModal()" class="rounded-xl bg-[#45B8C5] px-5 py-2.5 text-xs font-black text-slate-950 transition hover:brightness-105 sm:text-sm">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // NAVEGACIÓN GLOBAL, TEMA OSCURO/CLARO Y UTILIDADES
+    // =========================================================================
+    let toastTimer = null;
+
+    function showToast(title, desc) {
+      const toast = document.getElementById('globalToast');
+      const titleEl = document.getElementById('toastTitle');
+      const descEl = document.getElementById('toastDesc');
+      if (!toast || !titleEl || !descEl) return;
+
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3000);
+    }
+
+    function copyTextToClipboard(text, title = '¡Copiado!', desc = 'Listo para pegar.') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(title, desc))
+          .catch(() => fallbackCopyText(text, title, desc));
+      } else {
+        fallbackCopyText(text, title, desc);
+      }
+    }
+
+    function fallbackCopyText(text, title, desc) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(title, desc);
+      } catch (_) {
+        showToast('Aviso', 'No se pudo copiar automáticamente al portapapeles.');
+      }
+    }
+
+    function toggleGlobalTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      try {
+        localStorage.setItem('nuwe_eco_theme', isDark ? 'dark' : 'light');
+      } catch (_) {}
+    }
+
+    function switchView(viewId) {
+      const views = ['hub', 'mod1', 'mod2', 'mod3'];
+      const activeBtnClass = 'rounded-lg border border-[#45B8C5] bg-[#45B8C5]/15 px-3 py-1.5 font-extrabold text-[#1E7E89] dark:bg-[#0b232c] dark:text-[#45B8C5]';
+      const inactiveBtnClass = 'rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-bold text-slate-700 hover:border-[#45B8C5] dark:border-[#1E2D45] dark:bg-[#0B111C] dark:text-slate-200';
+
+      views.forEach((v) => {
+        const section = document.getElementById(`view-${v}`);
+        const navBtn = document.getElementById(`navBtn-${v}`);
+        const isCurrent = v === viewId;
+
+        if (section) {
+          section.classList.toggle('hidden', !isCurrent);
+          section.classList.toggle('flex', isCurrent);
+        }
+        if (navBtn) {
+          navBtn.className = isCurrent ? activeBtnClass : inactiveBtnClass;
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openSalesModal(type) {
+      const modal = document.getElementById('salesModal');
+      const tag = document.getElementById('salesModalTag');
+      const title = document.getElementById('salesModalTitle');
+      const subtitle = document.getElementById('salesModalSubtitle');
+      const body = document.getElementById('salesModalBody');
+      const closeBtn = document.getElementById('salesModalCloseBtn');
+
+      if (type === 'ups') {
+        tag.textContent = 'GUÍA PRÁCTICA DE VENTA';
+        title.textContent = 'Guía Rápida para el Asesor de Ventas';
+        subtitle.textContent = 'Argumentos clave para cerrar la venta correctamente';
+        subtitle.classList.remove('hidden');
+        closeBtn.textContent = 'Entendido';
+        body.innerHTML = `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070d14]">
+            <h4 class="font-bold text-[#1E7E89] dark:text-[#45B8C5]"><i class="fa-solid fa-shield-halved mr-1.5"></i> 1. ¿Cuál es el verdadero propósito de un UPS?</h4>
+            <p class="mt-1.5 text-slate-700 dark:text-slate-300">Explica al cliente que un UPS de plomo-ácido es un <strong>"escudo eléctrico y respaldo de emergencia"</strong>. Su función principal es evitar que los picos de voltaje quemen tarjetas madre, fuentes o discos duros, y dar entre <strong>10 y 45 minutos</strong> para guardar archivos importantes y apagar los equipos de forma ordenada.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070d14]">
+            <h4 class="font-bold text-[#1E7E89] dark:text-[#45B8C5]"><i class="fa-solid fa-wifi mr-1.5"></i> 2. ¿Por qué usar un Router/Módem con un UPS AC Tradicional vs un Mini-UPS DC?</h4>
+            <p class="mt-1.5 text-slate-700 dark:text-slate-300">Muchos clientes piden un UPS tradicional solo para mantener el internet encendido. Aquí te explicamos los argumentos de por qué <strong>no es lo mismo</strong>:</p>
+            <ul class="mt-2 list-disc space-y-1.5 pl-5 text-slate-700 dark:text-slate-300">
+              <li><strong>Doble conversión de energía ineficiente:</strong> Los routers y módems operan internamente con corriente directa (DC, generalmente 9V o 12V). Conectarlos a un UPS de AC obliga a la batería a transformar su energía de 12V DC a 110V/220V AC mediante el inversor interno, para que luego el adaptador (cargador) del router vuelva a transformarla de AC a DC. ¡Esta doble transformación desperdicia hasta un 30-40% de la energía de la batería en calor!</li>
+              <li><strong>Autonomía y Espacio:</strong> Un UPS tradicional es pesado, aparatoso y está diseñado para altas cargas de PC, dándole una autonomía relativamente corta a un router de bajísimo consumo. Un Mini-UPS de corriente directa (DC) alimenta el router de forma nativa sin pérdidas de inversor, logrando horas continuas de internet en un dispositivo compacto, silencioso y diseñado específicamente para telecomunicaciones.</li>
+            </ul>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070d14]">
+            <h4 class="font-bold text-emerald-600 dark:text-[#10B981]"><i class="fa-solid fa-cash-register mr-1.5"></i> 3. Argumento para Comercios y Sistemas de Facturación / POS</h4>
+            <p class="mt-1.5 text-slate-700 dark:text-slate-300">Los sistemas de facturación con <strong>impresora fiscal térmica</strong> consumen muy poca energía (~50W en total), lo que permite una autonomía excelente en los UPS NUWE para terminar de facturar al cliente en fila y hacer el cierre de caja fiscal sin corromper la base de datos. Si el comercio maneja varias cajas o puntos de venta, recomienda escalar al <strong>NW-A12UP</strong> o <strong>NW-20UP</strong>.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070d14]">
+            <h4 class="font-bold text-[#1E7E89] dark:text-[#45B8C5]"><i class="fa-solid fa-battery-full mr-1.5"></i> 4. ¿Cuándo ofrecer una Estación de Energía LiFePO4?</h4>
+            <p class="mt-1.5 text-slate-700 dark:text-slate-300">Si el cliente necesita operar su negocio o trabajar <strong>varias horas continuas</strong> durante cortes prolongados, ofrécele una <strong>Estación de Energía con batería LiFePO4</strong>, ya que aprovecha el 90%-100% de su capacidad y soporta miles de ciclos de descarga profunda.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#1E2D45] dark:bg-[#070d14]">
+            <h4 class="font-bold text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-calculator mr-1.5"></i> 5. ¿Por qué 2 baterías de 12V / 7.5Ah suman 180 Wh y no 360 Wh?</h4>
+            <p class="mt-1.5 text-slate-700 dark:text-slate-300">En los modelos <strong>NW-A12UP</strong> y <strong>NW-20UP</strong>, las dos baterías están conectadas <strong>en serie</strong> para elevar el voltaje a <strong>24V</strong>. En serie se suman los voltios (12V + 12V = 24V), pero se mantiene el amperaje de una batería (7.5Ah o 9Ah). Así: <code class="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-xs dark:bg-[#0c1622] dark:text-slate-200">24V × 7.5Ah = 180 Wh</code>.</p>
+          </div>
+        `;
+      } else {
+        tag.textContent = 'GUÍA PRÁCTICA DE VENTA';
+        title.textContent = 'Argumentos de Venta y Recomendaciones de Uso';
+        subtitle.textContent = '';
+        subtitle.classList.add('hidden');
+        closeBtn.textContent = 'Volver al Simulador';
+        body.innerHTML = `
+          <div class="rounded-2xl border border-[#45B8C5]/40 bg-[#45B8C5]/10 p-5 dark:bg-[#0b1d24]">
+            <h4 class="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5] sm:text-sm">
+              PREGUNTAS RÁPIDAS EN MOSTRADOR (30 SEGUNDOS)
+            </h4>
+            <ul class="mt-3 list-disc space-y-2 pl-5 text-slate-800 dark:text-slate-200">
+              <li><strong>"¿Tienes un solo router o módem de fibra + router separados?"</strong> Si son 2 equipos DC, orienta al <strong class="text-slate-950 dark:text-white">Mini-UPS 36W</strong> por su salida multipuerto.</li>
+              <li><strong>"¿Qué dice la etiqueta del cargador de tu router?"</strong> Revisa si es <strong class="text-slate-950 dark:text-white">9V o 12V</strong> y cuántos amperios indica (<strong class="text-slate-950 dark:text-white">1A, 1.5A o 2A</strong>).</li>
+              <li><strong>"¿Cuántas horas necesitas mantener el internet activo?"</strong> Para un router de consumo cotidiano (~7.2W), el <strong class="text-slate-950 dark:text-white">18W</strong> ofrece respaldo práctico y el <strong class="text-slate-950 dark:text-white">36W</strong> duplica la capacidad de batería.</li>
+            </ul>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070d14]">
+              <h4 class="font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-[#10b981] sm:text-sm">
+                "¿POR QUÉ NO DURA LO QUE DICE LA ETIQUETA?"
+              </h4>
+              <p class="mt-2.5 text-slate-700 dark:text-slate-300">
+                El cargador marca su capacidad máxima, pero en uso real un módem o router suele gastar cerca del 60% de ese valor, y la batería ofrece un alto aprovechamiento útil real (85% en el simulador).
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070d14]">
+              <h4 class="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E7E89] dark:text-[#45B8C5] sm:text-sm">
+                DIFERENCIA CLAVE: 18W VS. 36W
+              </h4>
+              <p class="mt-2.5 text-slate-700 dark:text-slate-300">
+                El <strong class="text-slate-950 dark:text-white">18W (10,400 mAh)</strong> cubre 1 salida DC con <strong class="text-slate-950 dark:text-white">selector de voltaje de 9V o 12V</strong> (hasta 1A) para módems y routers de ese consumo, mientras su salida de <strong class="text-slate-950 dark:text-white">5V sale por el puerto USB</strong> (y Tipo-C 5Vcc/2A simultáneos) más PoE (15V/24V hasta 0.6A); el <strong class="text-slate-950 dark:text-white">36W (20,000 mAh)</strong> suma multipuerto DC (5V / 9V / 12V hasta 2A), PoE hasta 1A y mayor energía real.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070d14]">
+            <h4 class="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#F59E0B] sm:text-sm">
+              RECOMENDACIONES PRÁCTICAS DE USO
+            </h4>
+            <ul class="mt-3 list-disc space-y-2 pl-5 text-slate-700 dark:text-slate-300">
+              <li>En el <strong class="text-slate-950 dark:text-white">Mini-UPS 18W</strong>, recuerda que la salida de <strong class="text-slate-950 dark:text-white">5V sale por el puerto USB</strong> y usa el <strong class="text-slate-950 dark:text-white">selector de voltaje de 9V y 12V</strong> antes de conectar módems o routers de ese consumo.</li>
+              <li>Evita conectar más de un equipo DC en el modelo <strong class="text-slate-950 dark:text-white">18W</strong> (es de 1 salida DC) y respeta el límite de corriente de cada puerto (DC, PoE y USB/Tipo-C).</li>
+              <li>Ubica el Mini-UPS en un lugar ventilado, sin cubrirlo, para cuidar la vida útil de la batería de litio.</li>
+            </ul>
+          </div>
+        `;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSalesModal() {
+      const modal = document.getElementById('salesModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // MÓDULO 01: ESTACIONES DE ENERGÍA NUWE (LiFePO4)
+    // =========================================================================
+    const M1_EFF = 0.85;
+    const M1_STATIONS = [
+      { id: 'NW-01PS', seg: 'ULTRALIGERO / MÓVIL', name: 'Modelo NW-01PS', tag: '"Energía Compacta Diaria"', runningW: 200, peakW: null, wh: 170, mahRef: '≈ 53 125 mAh', battery: 'LiFePO4 Compacta', voltage: '120V', noPeak: true, use: 'Carga móvil, lámparas LED, router portátil y periféricos.' },
+      { id: 'NW-02PS', seg: 'PORTÁTIL / RUTA', name: 'Modelo NW-02PS', tag: '"Respaldo Móvil Ágil"', runningW: 600, peakW: null, wh: 280, mahRef: '≈ 87 500 mAh', battery: 'LiFePO4 Móvil', voltage: '120V', noPeak: true, use: 'Laptops, módems, cámaras y cargas intermedias.' },
+      { id: 'NW-03PS', seg: 'TELETRABAJO / MÓVIL', name: 'Modelo NW-03PS', tag: '"Energía Portátil Ligera"', runningW: 600, peakW: null, wh: 288, mahRef: '≈ 90 000 mAh', battery: 'LiFePO4 (+3500 ciclos)', voltage: '120V', noPeak: true, use: 'Mayor duración para ventiladores portátiles, iluminación LED, consolas ligeras, monitores y equipos comunes del día a día.' },
+      { id: 'NW-05PS', seg: 'HOGAR / OFICINA', name: 'Modelo NW-05PS', tag: '"Respaldo Hogar y Oficina"', runningW: 600, peakW: null, wh: 576, mahRef: '≈ 180 000 mAh', battery: 'LiFePO4 (+3500 ciclos)', voltage: '120V', noPeak: true, use: 'TV de 32" a 43" de consumo moderado, PC de escritorio, sistema POS, impresoras y equipos esenciales de hogar u oficina.' },
+      { id: 'NW-06PS', seg: 'HOGAR / RESPALDO', name: 'Modelo NW-06PS', tag: '"Autonomía Media LiFePO4"', runningW: 600, peakW: null, wh: 512, mahRef: '≈ 160 000 mAh', battery: 'LiFePO4 Media', voltage: '120V', noPeak: true, use: 'TV, router, ventilador, estaciones de trabajo y cortes prolongados.' },
+      { id: 'NW-10PS', seg: 'VERSÁTIL HOGAR', name: 'Modelo NW-10PS', tag: '"Onda Pura Versátil"', runningW: 1500, peakW: 3000, wh: 960, mahRef: '≈ 300 000 mAh', battery: 'LiFePO4 Onda Senoidal', voltage: '120V', use: 'Televisores, iluminación, ventiladores y cargas moderadas.' },
+      { id: 'NW-15PS', seg: 'PROFESIONAL', name: 'Modelo NW-15PS', tag: '"El Blindaje de tu Hogar"', runningW: 2200, peakW: 4400, wh: 1536, mahRef: '≈ 480 000 mAh', battery: 'LiFePO4 Expandible', voltage: '120V', use: 'Neveras domésticas, PCs y estaciones de trabajo.' },
+      { id: 'NW-30PS', seg: 'CORPORATIVO', name: 'Modelo NW-30PS', tag: '"Potencia Corporativa"', runningW: 3600, peakW: 7000, wh: 3072, mahRef: '≈ 960 000 mAh', battery: 'LiFePO4 Industrial', voltage: '120V', use: 'Comercios, servidores, POS avanzados y climatización ligera.' },
+      { id: 'NW-50PS', seg: 'POTENCIA Y RESPALDO', name: 'Modelo NW-50PS', tag: '"Potencia y Respaldo"', runningW: 7200, peakW: 14400, wh: 5120, mahRef: '≈ 1 600 000 mAh', battery: 'LiFePO4 Potencia y Respaldo', voltage: '120/240V', use: 'Respaldo residencial completo (nevera, aire, lavadora).' }
+    ];
+
+    const M1_APPLIANCES = [
+      { id: 'tv43', name: 'TV LED 43 pulgadas', w: 75, peak: 75, icon: 'fa-tv' },
+      { id: 'tv55', name: 'TV LED 55–65 pulgadas', w: 130, peak: 130, icon: 'fa-tv' },
+      { id: 'tv32', name: 'TV LED 32 pulgadas', w: 45, peak: 55, icon: 'fa-tv' },
+      { id: 'router', name: 'Router + ONT Fibra', w: 18, peak: 25, icon: 'fa-wifi' },
+      { id: 'laptop', name: 'Laptop / Oficina', w: 65, peak: 90, icon: 'fa-laptop' },
+      { id: 'pc_desktop', name: 'PC Escritorio + Monitor', w: 220, peak: 320, icon: 'fa-desktop' },
+      { id: 'led_lamps', name: 'Iluminación LED (4–6 bombillos)', w: 45, peak: 45, icon: 'fa-lightbulb' },
+      { id: 'fan', name: 'Ventilador Pedestal', w: 60, peak: 110, icon: 'fa-fan' },
+      { id: 'cpap', name: 'Equipo CPAP / Médico Portátil', w: 50, peak: 80, icon: 'fa-heart-pulse' },
+      { id: 'fridge_inv', name: 'Nevera Doméstica Inverter', w: 95, peak: 260, icon: 'fa-snowflake' },
+      { id: 'fridge_dom', name: 'Nevera Doméstica Estándar', w: 130, peak: 550, icon: 'fa-snowflake' },
+      { id: 'fridge_nofrost', name: 'Nevera Doméstica No Frost', w: 165, peak: 680, icon: 'fa-snowflake' },
+      { id: 'freezer', name: 'Congelador / Freezer', w: 160, peak: 650, icon: 'fa-temperature-low' },
+      { id: 'ac_inv', name: 'Aire Inverter 5,000 BTU', w: 500, peak: 750, icon: 'fa-wind' },
+      { id: 'ac_inv_12', name: 'Aire Inverter 12,000 BTU', w: 950, peak: 1350, icon: 'fa-wind' },
+      { id: 'pos', name: 'Caja / POS Comercial', w: 120, peak: 180, icon: 'fa-cash-register' },
+      { id: 'printer_ink', name: 'Impresora Multifuncional', w: 35, peak: 120, icon: 'fa-print' },
+      { id: 'camera_dvr', name: 'CCTV / DVR + Cámaras', w: 40, peak: 55, icon: 'fa-video' },
+      { id: 'coffee_maker', name: 'Cafetera Eléctrica', w: 900, peak: 1000, icon: 'fa-mug-hot' },
+      { id: 'microwave', name: 'Microondas (uso puntual)', w: 1200, peak: 1500, icon: 'fa-box' },
+      { id: 'washer', name: 'Lavadora Automática', w: 450, peak: 1100, icon: 'fa-soap' }
+    ];
+
+    const M1_TIPS = [
+      'Pico vs Continuo: No sumes el arranque de todos los aparatos al mismo tiempo. Los picos ocurren solo por fracciones de segundo.',
+      'Energía útil en Wh: Multiplica Wh nominales × 0.85 para proyectar autonomía realista sin engañar al cliente.',
+      'Cargas inductivas (neveras y aires): Verifica siempre que el Pico de la estación supere el arranque del equipo.',
+      'Referencia mAh vs Wh: Usa mAh solo como referencia rápida; el cálculo real de respaldo siempre se hace en Wh.'
+    ];
+
+    let m1SelectedId = 'NW-01PS';
+    let m1TipIdx = 0;
+    let m1Cart = [{ id: 'tv43', qty: 1 }, { id: 'router', qty: 1 }];
+
+    function m1FmtHours(hours) {
+      if (!isFinite(hours) || hours <= 0) return '0 min';
+      const totalMins = Math.round(hours * 60);
+      if (totalMins < 60) return `${totalMins} min`;
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      if (m === 0) return h === 1 ? '1 Hora' : `${h} Horas`;
+      return `${h} ${h === 1 ? 'Hora' : 'Horas'} ${m} min`;
+    }
+
+    function m1FmtWh(n) {
+      const s = Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+      return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function m1SwitchTab(tab) {
+      ['sim', 'guide', 'batt', 'solar'].forEach((t) => {
+        document.getElementById(`m1Panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`m1Tab-${t}`);
+        btn.className = t === tab
+          ? 'rounded-xl border border-[#45B8C5] bg-[#45B8C5]/15 px-3 py-1.5 text-xs font-extrabold text-[#1E7E89] dark:bg-[#0b232c] dark:text-[#45B8C5]'
+          : 'rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-[#1E2D45] dark:bg-[#070D16] dark:text-slate-300';
+      });
+      m1RenderAll();
+    }
+
+    function m1ApplyProfile(profile) {
+      m1SwitchTab('sim');
+      if (profile === 'hogar') {
+        m1Cart = [{ id: 'tv32', qty: 1 }, { id: 'router', qty: 1 }, { id: 'led_lamps', qty: 1 }];
+        m1SelectedId = 'NW-05PS';
+      } else if (profile === 'oficina') {
+        m1Cart = [{ id: 'laptop', qty: 2 }, { id: 'router', qty: 1 }, { id: 'printer_ink', qty: 1 }];
+        m1SelectedId = 'NW-10PS';
+      } else if (profile === 'clima') {
+        m1Cart = [{ id: 'fridge_inv', qty: 1 }, { id: 'ac_inv', qty: 1 }];
+        m1SelectedId = 'NW-15PS';
+      }
+      m1SetExtraWatts(0);
+    }
+
+    function m1AddSelectedAppliance() {
+      const id = document.getElementById('m1ApplianceSelect').value;
+      const found = m1Cart.find((c) => c.id === id);
+      if (found) found.qty += 1;
+      else m1Cart.push({ id, qty: 1 });
+      m1RenderAll();
+    }
+
+    function m1ChangeQty(id, delta) {
+      const item = m1Cart.find((c) => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) m1Cart = m1Cart.filter((c) => c.id !== id);
+      m1RenderAll();
+    }
+
+    function m1ClearAppliances() {
+      m1Cart = [];
+      m1SetExtraWatts(0);
+    }
+
+    function m1SetExtraWatts(val) {
+      document.getElementById('m1ExtraWattsInput').value = Math.max(0, Math.min(10000, Number(val) || 0));
+      m1RenderAll();
+    }
+
+    function m1AddExtraWatts(delta) {
+      const cur = Number(document.getElementById('m1ExtraWattsInput').value) || 0;
+      m1SetExtraWatts(cur + delta);
+    }
+
+    function m1SelectStation(id) {
+      m1SelectedId = id;
+      m1RenderAll();
+    }
+
+    function m1PrevTip() {
+      m1TipIdx = (m1TipIdx - 1 + M1_TIPS.length) % M1_TIPS.length;
+      document.getElementById('m1TipText').textContent = M1_TIPS[m1TipIdx];
+    }
+
+    function m1NextTip() {
+      m1TipIdx = (m1TipIdx + 1) % M1_TIPS.length;
+      document.getElementById('m1TipText').textContent = M1_TIPS[m1TipIdx];
+    }
+
+    function m1GetTotals() {
+      const extra = Number(document.getElementById('m1ExtraWattsInput').value) || 0;
+      let cartW = 0;
+      let peak = extra;
+      for (const c of m1Cart) {
+        const app = M1_APPLIANCES.find((a) => a.id === c.id);
+        if (!app) continue;
+        cartW += app.w * c.qty;
+        peak += app.peak * c.qty;
+      }
+      const running = cartW + extra;
+      peak = Math.max(peak, running);
+      return { running, peak };
+    }
+
+    function m1Fits(s, running, peak) {
+      if (running > s.runningW) return false;
+      if (!s.noPeak && s.peakW != null && peak > s.peakW) return false;
+      return true;
+    }
+
+    function m1RenderAll() {
+      const sel = document.getElementById('m1ApplianceSelect');
+      if (sel.options.length === 0) {
+        sel.innerHTML = M1_APPLIANCES.map((a) => `<option value="${a.id}">${a.name} (~${a.w}W · Pico ${a.peak}W)</option>`).join('');
+      }
+      document.getElementById('m1TipText').textContent = M1_TIPS[m1TipIdx];
+
+      const { running, peak } = m1GetTotals();
+      const rec = M1_STATIONS.find((s) => m1Fits(s, running, peak)) || M1_STATIONS[M1_STATIONS.length - 1];
+      document.getElementById('m1RecBadge').textContent = `Recomendada: ${rec.id} (${rec.runningW}W)`;
+
+      // Tarjetas de estaciones (referencia mAh ABAJO)
+      document.getElementById('m1StationsGrid').innerHTML = M1_STATIONS.map((s) => {
+        const active = s.id === m1SelectedId;
+        const over = !m1Fits(s, running, peak);
+        const useful = s.wh * M1_EFF;
+        const hours = running > 0 ? useful / running : 0;
+        const specLine = s.noPeak
+          ? `<strong class="font-mono">${s.voltage}</strong>`
+          : `<strong class="font-mono">${s.voltage} (Pico ${s.peakW}W)</strong>`;
+        return `
+          <div onclick="m1SelectStation('${s.id}')" class="relative flex cursor-pointer flex-col justify-between rounded-2xl border-2 ${active ? 'border-[#45B8C5] bg-slate-50 shadow-md dark:bg-[#070D16]' : 'border-slate-200 bg-white hover:border-[#45B8C5]/50 dark:border-[#1E2D45] dark:bg-[#070D16]'} p-5 transition">
+            ${active ? '<span class="absolute -top-3 right-4 rounded-full bg-[#45B8C5] px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-black">SELECCIONADO</span>' : ''}
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-[#10B981]">${s.seg}</span>
+                <span class="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-bold dark:border-[#24344D] dark:bg-[#0B111C]">Máx. ${s.runningW}W</span>
+              </div>
+              <h4 class="mt-2 text-xl font-black">${s.name}</h4>
+              <p class="text-xs font-semibold text-[#1E7E89] dark:text-[#45B8C5]">${s.tag}</p>
+              <div class="mt-3.5 space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs dark:border-[#1E2D45] dark:bg-[#0B111C]">
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Voltaje:</span>${specLine}</div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Energía Nominal:</span><strong class="font-mono">${s.wh} Wh</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Aprovechable (85%):</span><strong class="font-mono text-emerald-600 dark:text-[#10B981]">${useful.toFixed(1)} Wh reales</strong></div>
+                <div class="border-t border-slate-200 pt-1.5 text-[11px] text-slate-500 dark:border-[#1E2D45] dark:text-slate-400">
+                  Ref. capacidad: <span class="font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">${s.mahRef}</span>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3.5 flex items-start justify-between gap-2">
+              <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300"><strong class="text-slate-900 dark:text-white">Uso ideal:</strong> ${s.use}</p>
+              <span class="shrink-0 rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold dark:border-[#24344D] dark:bg-[#0B111C] ${over ? 'text-amber-500' : 'text-emerald-600 dark:text-[#10B981]'}">${over ? 'Excede W' : m1FmtHours(hours)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const list = document.getElementById('m1AppliancesList');
+      if (m1Cart.length === 0) {
+        list.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400 dark:border-[#24344D]">Sin equipos añadidos. Usa el selector superior.</div>`;
+      } else {
+        list.innerHTML = m1Cart.map((c) => {
+          const app = M1_APPLIANCES.find((a) => a.id === c.id);
+          return `
+            <div class="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5">
+              <div class="flex min-w-0 items-center gap-2">
+                <i class="fa-solid ${app.icon} text-sm text-[#1E7E89] dark:text-[#45B8C5]"></i>
+                <div class="truncate">
+                  <p class="truncate text-xs font-bold">${app.name}</p>
+                  <p class="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">~${app.w} W (Pico ${app.peak}W)</p>
+                </div>
+              </div>
+              <div class="flex shrink-0 items-center gap-1">
+                <button type="button" onclick="m1ChangeQty('${c.id}', -1)" class="h-6 w-6 rounded bg-slate-200 font-black dark:bg-white/10">-</button>
+                <span class="w-5 text-center font-mono text-xs font-bold">${c.qty}</span>
+                <button type="button" onclick="m1ChangeQty('${c.id}', 1)" class="h-6 w-6 rounded bg-slate-200 font-black dark:bg-white/10">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const st = M1_STATIONS.find((s) => s.id === m1SelectedId) || M1_STATIONS[0];
+      const usefulWh = st.wh * M1_EFF;
+      const hours = running > 0 ? usefulWh / running : 0;
+      const mins = Math.round(hours * 60);
+      const loadPct = Math.min(100, Math.round((running / st.runningW) * 100));
+      const hasPeak = !st.noPeak && st.peakW != null;
+      const peakPct = hasPeak ? Math.min(100, Math.round((peak / st.peakW) * 100)) : 0;
+      const overRunning = running > st.runningW;
+      const overPeak = hasPeak && peak > st.peakW;
+
+      document.getElementById('m1SimModelPill').textContent = `${st.id} · ${st.voltage} (${st.runningW}W)`;
+      document.getElementById('m1AutonomyBig').textContent = running > 0 ? m1FmtHours(hours) : '0 min';
+      document.getElementById('m1AutonomySub').textContent = `Equivalente exacto redondeado a ${mins} minutos de respaldo (${hours.toFixed(2)} h).`;
+
+      const alertEl = document.getElementById('m1OverloadAlert');
+      if (overRunning || overPeak) {
+        alertEl.classList.remove('hidden');
+        alertEl.textContent = overRunning
+          ? `Carga (${running}W) excede ${st.id} (${st.runningW}W). Sugerida: ${rec.id}.`
+          : `Pico (${peak}W) excede ${st.id} (${st.peakW}W). Sugerida: ${rec.id}.`;
+      } else {
+        alertEl.classList.add('hidden');
+      }
+
+      document.getElementById('m1TotalWattsText').textContent = `${running} W`;
+      document.getElementById('m1MaxWattsText').textContent = `${st.runningW} W (${loadPct}%)`;
+      const loadBar = document.getElementById('m1LoadBar');
+      loadBar.style.width = `${loadPct}%`;
+      loadBar.className = `h-full rounded-full transition-all ${overRunning ? 'bg-amber-400' : 'bg-[#10B981]'}`;
+
+      document.getElementById('m1PeakSection').classList.toggle('hidden', !hasPeak);
+      document.getElementById('m1PeakText').textContent = hasPeak ? `${peak} / ${st.peakW} W` : 'No aplica';
+      const peakBar = document.getElementById('m1PeakBar');
+      peakBar.style.width = `${peakPct}%`;
+      peakBar.className = `h-full rounded-full transition-all ${overPeak ? 'bg-rose-400' : 'bg-[#45B8C5]'}`;
+
+      document.getElementById('m1ChemVoltText').textContent = `LiFePO4 · ${st.voltage}`;
+      document.getElementById('m1NominalWhText').textContent = `${m1FmtWh(st.wh)} Wh`;
+      document.getElementById('m1UsefulWhText').textContent = `${m1FmtWh(usefulWh)} Wh`;
+      document.getElementById('m1FormulaLoadText').textContent = `${running} W`;
+      document.getElementById('m1MahRefNote').textContent = `Ref: ${st.mahRef} · ${m1FmtWh(st.wh)} Wh`;
+      document.getElementById('m1RecBox').innerHTML = `<strong class="text-[#1E7E89] dark:text-[#45B8C5]">Recomendación de cierre:</strong> Para <strong>${running} W</strong> continuos (pico ${peak} W), la opción ideal es <strong>${rec.id}</strong> (${m1FmtWh(rec.wh)} Wh · ${rec.runningW}W nominal · Ref: ${rec.mahRef}).`;
+
+      const chartModels = M1_STATIONS.slice(3);
+      const maxH = Math.max(1, ...chartModels.map((m) => (running > 0 && m1Fits(m, running, peak)) ? (m.wh * M1_EFF) / running : 0));
+      document.getElementById('m1ChartBars').innerHTML = chartModels.map((m) => {
+        const fits = running > 0 && m1Fits(m, running, peak);
+        const h = fits ? (m.wh * M1_EFF) / running : 0;
+        const pct = Math.min(100, Math.round((h / maxH) * 100));
+        const isSel = m.id === m1SelectedId;
+        return `<div class="flex h-full flex-1 flex-col items-center justify-end"><div class="w-full max-w-[40px] rounded-t-md transition-all ${isSel ? 'bg-[#10B981]' : 'bg-[#45B8C5]'}" style="height: ${fits ? Math.max(6, pct) : 0}%"></div></div>`;
+      }).join('');
+      document.getElementById('m1ChartLabels').innerHTML = chartModels.map((m) => `<span class="flex-1 text-center">${m.id}</span>`).join('');
+
+      // Guía de venta (referencia mAh ABAJO)
+      document.getElementById('m1GuideCardsGrid').innerHTML = M1_STATIONS.map((s) => `
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-[#1E2D45] dark:bg-[#070D16]">
+          <div>
+            <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-[#1E7E89] dark:text-[#45B8C5]">${s.seg}</span><span class="rounded border px-2 py-0.5 font-mono text-xs font-bold dark:border-[#24344D]">Máx. ${s.runningW}W</span></div>
+            <h4 class="mt-2 text-xl font-black">${s.name}</h4>
+            <p class="text-xs font-semibold text-[#45B8C5]">${s.tag}</p>
+            <div class="mt-3 space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-[#1E2D45] dark:bg-[#0B111C]">
+              <div class="flex justify-between"><span class="text-slate-400">Capacidad Nominal:</span><strong class="font-mono">${m1FmtWh(s.wh)} Wh</strong></div>
+              <div class="flex justify-between"><span class="text-slate-400">Aprovechable (85%):</span><strong class="font-mono text-emerald-600 dark:text-[#10B981]">${Math.round(s.wh * M1_EFF)} Wh reales</strong></div>
+              <div class="border-t border-slate-200 pt-1.5 text-[11px] text-slate-500 dark:border-[#1E2D45] dark:text-slate-400">
+                Ref. capacidad: <span class="font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">${s.mahRef}</span>
+              </div>
+            </div>
+            <p class="mt-3 text-xs text-slate-600 dark:text-slate-300"><strong>Uso ideal:</strong> ${s.use}</p>
+          </div>
+          <button type="button" onclick="m1SelectStation('${s.id}'); m1SwitchTab('sim');" class="mt-4 w-full rounded-xl bg-[#45B8C5] py-2 text-xs font-extrabold text-black">Seleccionar en Simulador</button>
+        </div>
+      `).join('');
+
+      // Tabla comparativa (referencia mAh ABAJO)
+      document.getElementById('m1TableSubtitle').innerHTML = `Autonomía estimada para cada modelo aplicando la carga configurada (<strong class="text-[#1E7E89] dark:text-[#45B8C5]">${running} W</strong>)`;
+      document.getElementById('m1ComparisonTableBody').innerHTML = M1_STATIONS.map((m) => {
+        const fits = m1Fits(m, running, peak);
+        const h = running > 0 ? (m.wh * M1_EFF) / running : 0;
+        const isSel = m.id === m1SelectedId;
+        return `
+          <tr onclick="m1SelectStation('${m.id}')" class="cursor-pointer transition ${isSel ? 'bg-[#45B8C5]/10' : 'hover:bg-slate-50 dark:hover:bg-[#0b131f]'}">
+            <td class="px-3 py-3 font-bold">${m.name}</td>
+            <td class="px-3 py-3 font-mono">
+              <div class="font-bold text-slate-900 dark:text-white">${m.wh} Wh</div>
+              <div class="text-[11px] text-[#1E7E89] dark:text-[#45B8C5]">${m.mahRef}</div>
+            </td>
+            <td class="px-3 py-3 font-mono font-bold">${m.voltage}</td>
+            <td class="px-3 py-3 font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">${m.runningW} W</td>
+            <td class="px-3 py-3 font-mono text-slate-400">${m.noPeak || m.peakW == null ? 'Continuo' : `${m.peakW} W`}</td>
+            <td class="px-3 py-3">${m.battery}</td>
+            <td class="px-3 py-3 text-right">${!fits ? '<span class="font-bold text-rose-500">Excede W</span>' : `<span class="font-mono font-black text-emerald-600 dark:text-[#10B981]">${m1FmtHours(h)}</span>`}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function m1CopyWhatsApp() {
+      const { running, peak } = m1GetTotals();
+      const st = M1_STATIONS.find((s) => s.id === m1SelectedId) || M1_STATIONS[0];
+      const usefulWh = st.wh * M1_EFF;
+      const hours = running > 0 ? usefulWh / running : 0;
+      const lines = m1Cart.map((c) => {
+        const app = M1_APPLIANCES.find((a) => a.id === c.id);
+        return `• ${c.qty}x ${app.name} (${app.w * c.qty}W)`;
+      });
+      const extra = Number(document.getElementById('m1ExtraWattsInput').value) || 0;
+      if (extra > 0) lines.push(`• Carga adicional: ${extra}W`);
+
+      const msg = [
+        `⚡ *COTIZACIÓN ESTACIÓN DE ENERGÍA LiFePO4 - NUWE*`,
+        `🔋 *Modelo:* ${st.name} (${m1FmtWh(st.wh)} Wh · ${st.runningW}W nominal · Ref: ${st.mahRef})`,
+        `🔌 *Equipos:* ${lines.length ? lines.join(' | ') : 'Carga personalizada'}`,
+        `📊 *Consumo Total:* ${running}W (Pico ${peak}W)`,
+        `⏱️ *Autonomía Estimada:* ${m1Fits(st, running, peak) ? m1FmtHours(hours) : 'Requiere modelo superior'}`
+      ].join('\n');
+      copyTextToClipboard(msg, '¡Cotización Copiada!', 'Lista para pegar en WhatsApp.');
+    }
+
+    // =========================================================================
+    // MÓDULO 02: UPS NUWE SERIE UP (AC)
+    // =========================================================================
+    const M2_MODELS = [
+      { id: 'NW-A08UP', name: 'Modelo NW-A08UP', slogan: '"El Seguro de Vida de tu Hogar"', maxWatts: 480, batteryDesc: '12V / 9Ah (1 Batería)', nominalWh: 108, realWh: 43.2, recommendedUse: 'Equipos de oficina, PC escritorio estándar y telecomunicaciones.', badge: 'Hogar / Oficina' },
+      { id: 'NW-A12UP', name: 'Modelo NW-A12UP', slogan: '"Energía Limpia para Profesionales"', maxWatts: 720, batteryDesc: '7.5Ah*2 / 24V (Doble Batería)', nominalWh: 180, realWh: 72.0, recommendedUse: 'PC Gamers, estaciones de diseño gráfico y electrónica sensible.', badge: 'Profesional' },
+      { id: 'NW-20UP', name: 'Modelo NW-20UP', slogan: '"El Blindaje Corporativo"', maxWatts: 1200, batteryDesc: '9Ah*2 / 24V (Doble Batería)', nominalWh: 216, realWh: 86.4, recommendedUse: 'Estaciones de alto rendimiento, comercios, POS avanzados y servidores.', badge: 'Corporativo' }
+    ];
+
+    const M2_CATS = [
+      { id: 'office', label: 'Oficina / Comercio', icon: 'fa-briefcase' },
+      { id: 'connectivity', label: 'Conectividad y Cómputo', icon: 'fa-network-wired' },
+      { id: 'gaming', label: 'Gaming y Entretenimiento', icon: 'fa-gamepad' },
+      { id: 'custom', label: 'Equipos Personalizados', icon: 'fa-plug-circle-bolt' }
+    ];
+
+    const M2_DEFAULT_EQ = [
+      { id: 'pos_billing', category: 'office', name: 'Sistema de Facturación / POS', subtitle: 'CPU + Impresora térmica + Lector', watts: 50, icon: 'fa-cash-register', qty: 0 },
+      { id: 'pc_std', category: 'office', name: 'PC de Escritorio Estándar', watts: 150, icon: 'fa-computer', qty: 0 },
+      { id: 'monitor', category: 'office', name: 'Monitor LED 24"-27"', watts: 35, icon: 'fa-desktop', qty: 0 },
+      { id: 'printer_ink', category: 'office', name: 'Impresora Inyección Tinta', watts: 30, icon: 'fa-print', qty: 0 },
+      { id: 'router', category: 'connectivity', name: 'Router WiFi + Módem ONT', watts: 15, icon: 'fa-wifi', qty: 1 },
+      { id: 'laptop', category: 'connectivity', name: 'Laptop de Oficina / Estudio', watts: 65, icon: 'fa-laptop', qty: 0 },
+      { id: 'pc_gamer', category: 'gaming', name: 'PC Gamer / Estación Diseño', watts: 350, icon: 'fa-microchip', qty: 0 },
+      { id: 'console', category: 'gaming', name: 'Consola PS5 / Xbox', watts: 200, icon: 'fa-headset', qty: 0 },
+      { id: 'tv', category: 'gaming', name: 'TV LED 50"-55"', watts: 110, icon: 'fa-tv', qty: 0 }
+    ];
+
+    let m2SelectedId = 'NW-A08UP';
+    let m2EqList = JSON.parse(JSON.stringify(M2_DEFAULT_EQ));
+    let m2CustomCounter = 1;
+
+    function m2FmtDur(totalMinutes) {
+      if (totalMinutes < 1) return `${Math.round(totalMinutes * 60)} seg`;
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = Math.round(totalMinutes % 60);
+      if (hours === 0) return `${mins} min`;
+      if (mins === 0) return `${hours} h`;
+      return `${hours} h ${mins} min`;
+    }
+
+    function m2SelectUps(id) {
+      m2SelectedId = id;
+      m2RenderAll();
+    }
+
+    function m2UpdateQty(id, delta) {
+      const item = m2EqList.find((i) => i.id === id);
+      if (!item) return;
+      item.qty = Math.max(0, item.qty + delta);
+      m2RenderAll();
+    }
+
+    function m2AddCustom(e) {
+      e.preventDefault();
+      const nameEl = document.getElementById('m2CustomName');
+      const wattsEl = document.getElementById('m2CustomWatts');
+      const name = nameEl.value.trim();
+      const watts = parseInt(wattsEl.value, 10);
+      if (!name || isNaN(watts) || watts <= 0) return;
+      m2EqList.push({ id: 'm2_c_' + m2CustomCounter++, category: 'custom', name, watts, icon: 'fa-plug-circle-bolt', qty: 1 });
+      nameEl.value = '';
+      wattsEl.value = '';
+      m2RenderAll();
+      showToast('Equipo Agregado', `${name} (${watts}W) añadido al UPS.`);
+    }
+
+    function m2Reset() {
+      m2SelectedId = 'NW-A08UP';
+      m2EqList = JSON.parse(JSON.stringify(M2_DEFAULT_EQ));
+      m2EqList.forEach((i) => { i.qty = 0; });
+      m2RenderAll();
+      showToast('UPS Reiniciado', 'Todos los contadores volvieron a cero.');
+    }
+
+    function m2RenderAll() {
+      document.getElementById('m2ModelsGrid').innerHTML = M2_MODELS.map((m) => {
+        const sel = m.id === m2SelectedId;
+        return `
+          <div onclick="m2SelectUps('${m.id}')" class="relative flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 transition ${sel ? 'border-[#45B8C5] bg-white shadow-lg shadow-[#45B8C5]/10 dark:bg-slate-800/95' : 'border-slate-200 bg-white/75 hover:border-[#45B8C5]/50 dark:border-slate-700/80 dark:bg-slate-800/45'}">
+            ${sel ? '<div class="absolute -top-3 right-4 rounded-full bg-[#45B8C5] px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-950 shadow">SELECCIONADO</div>' : ''}
+            <div>
+              <div class="mb-1.5 flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-[#10B981]">${m.badge}</span>
+                <span class="rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-extrabold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">Máx. ${m.maxWatts}W</span>
+              </div>
+              <h3 class="text-xl font-extrabold leading-tight text-slate-900 dark:text-white">${m.name}</h3>
+              <p class="mt-0.5 mb-3.5 text-xs font-semibold text-[#1E7E89] dark:text-[#45B8C5]">${m.slogan}</p>
+              <div class="mb-3.5 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700/60 dark:bg-slate-900/70">
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Batería:</span><strong class="text-right font-bold text-slate-900 dark:text-white">${m.batteryDesc}</strong></div>
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Energía Nominal:</span><span class="font-semibold text-slate-800 dark:text-slate-200">${m.nominalWh} Wh</span></div>
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Aprovechable (40%):</span><strong class="font-bold text-emerald-600 dark:text-[#10B981]">${m.realWh.toFixed(1)} Wh reales</strong></div>
+              </div>
+            </div>
+            <p class="text-[11px] leading-snug text-slate-600 dark:text-slate-400"><strong class="font-bold text-slate-800 dark:text-slate-200">Uso ideal:</strong> ${m.recommendedUse}</p>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('m2EquipmentList').innerHTML = M2_CATS.map((cat) => {
+        const items = m2EqList.filter((i) => i.category === cat.id);
+        if (!items.length) return '';
+        return `
+          <div>
+            <h4 class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <i class="fa-solid ${cat.icon} text-[#45B8C5]"></i> ${cat.label}
+            </h4>
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              ${items.map((item) => {
+                const active = item.qty > 0;
+                return `
+                  <div class="flex items-center justify-between rounded-xl border p-3 transition ${active ? 'border-emerald-500/60 bg-emerald-500/10' : 'border-slate-200 bg-slate-50 dark:border-slate-700/70 dark:bg-slate-900/40'}">
+                    <div class="flex min-w-0 items-center gap-2.5 pr-2">
+                      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-emerald-500/20 text-emerald-600 dark:text-[#10B981]' : 'bg-slate-200/70 text-slate-500 dark:bg-slate-800'}">
+                        <i class="fa-solid ${item.icon} text-xs"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="truncate text-xs font-bold">${item.name}</p>
+                        ${item.subtitle ? `<p class="truncate text-[10px] text-slate-400">${item.subtitle}</p>` : ''}
+                        <span class="font-mono text-xs font-bold text-[#1E7E89] dark:text-[#45B8C5]">~${item.watts} W</span>
+                      </div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <button type="button" onclick="m2UpdateQty('${item.id}', -1)" ${item.qty === 0 ? 'disabled' : ''} class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800">-</button>
+                      <span class="w-5 text-center font-mono text-xs font-extrabold ${active ? 'text-emerald-600 dark:text-[#10B981]' : 'text-slate-400'}">${item.qty}</span>
+                      <button type="button" onclick="m2UpdateQty('${item.id}', 1)" class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-xs font-bold text-white hover:bg-[#10B981]">+</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const ups = M2_MODELS.find((m) => m.id === m2SelectedId);
+      let totalW = 0;
+      let totalCount = 0;
+      const activeItems = [];
+      m2EqList.forEach((i) => {
+        if (i.qty > 0) {
+          totalW += i.watts * i.qty;
+          totalCount += i.qty;
+          activeItems.push({ ...i, sub: i.watts * i.qty });
+        }
+      });
+
+      document.getElementById('m2ModelBadge').textContent = `${ups.id} (${ups.maxWatts}W)`;
+      document.getElementById('m2TechBatt').textContent = ups.batteryDesc.split(' (')[0];
+      document.getElementById('m2TechNom').textContent = `${ups.nominalWh} Wh`;
+      document.getElementById('m2TechReal').textContent = `${ups.realWh.toFixed(1)} Wh`;
+
+      const pct = (totalW / ups.maxWatts) * 100;
+      document.getElementById('m2TotalWatts').textContent = `${totalW} W`;
+      document.getElementById('m2MaxWatts').textContent = `${ups.maxWatts} W (${Math.round(pct)}%)`;
+      const bar = document.getElementById('m2LoadBar');
+      const topBar = document.getElementById('m2TopBar');
+      const disp = document.getElementById('m2AutonomyDisplay');
+      const sub = document.getElementById('m2AutonomySub');
+      bar.style.width = `${Math.min(100, pct)}%`;
+
+      if (pct > 100) {
+        bar.className = 'h-full rounded-full bg-rose-500 transition-all';
+        topBar.className = 'absolute inset-x-0 top-0 h-1.5 bg-rose-500';
+        disp.className = 'my-1 font-mono text-3xl font-black text-rose-500 sm:text-4xl';
+        disp.textContent = 'SOBRECARGA';
+        sub.textContent = `Excede los ${ups.maxWatts}W máximos soportados por este UPS`;
+      } else if (totalW === 0) {
+        bar.className = 'h-full rounded-full bg-[#10B981] transition-all';
+        topBar.className = 'absolute inset-x-0 top-0 h-1.5 bg-[#10B981]';
+        disp.className = 'my-1 font-mono text-3xl font-black text-emerald-600 dark:text-[#10B981] sm:text-4xl';
+        disp.textContent = '0 min';
+        sub.textContent = 'Agrega al menos un equipo para calcular el respaldo';
+      } else {
+        const mins = (ups.realWh / totalW) * 60;
+        bar.className = `h-full rounded-full transition-all ${pct >= 75 ? 'bg-amber-500' : 'bg-[#10B981]'}`;
+        topBar.className = `absolute inset-x-0 top-0 h-1.5 ${pct >= 75 ? 'bg-amber-500' : 'bg-[#10B981]'}`;
+        disp.className = `my-1 font-mono text-3xl font-black sm:text-4xl ${pct >= 75 ? 'text-amber-500' : 'text-emerald-600 dark:text-[#10B981]'}`;
+        disp.textContent = m2FmtDur(mins);
+        sub.textContent = `Tiempo estimado para guardar información y apagar seguro (${mins.toFixed(1)} min exactos)`;
+      }
+
+      let alerts = '';
+      if (pct > 100) {
+        const rec = M2_MODELS.find((m) => m.maxWatts >= totalW);
+        alerts += rec
+          ? `<div class="rounded-xl border border-rose-400/50 bg-rose-500/10 p-3 text-xs"><p class="font-bold text-rose-600 dark:text-rose-300">¡Capacidad Superada! (${totalW}W > ${ups.maxWatts}W)</p><p class="mt-1">Escala al <strong>${rec.name} (${rec.maxWatts}W)</strong>.</p><button type="button" onclick="m2SelectUps('${rec.id}')" class="mt-2 rounded-lg bg-rose-600 px-3 py-1 font-bold text-white">Cambiar a ${rec.id}</button></div>`
+          : `<div class="rounded-xl border border-rose-400/50 bg-rose-500/10 p-3 text-xs"><p class="font-bold text-rose-600 dark:text-rose-300">Carga Superior a 1200W</p><p class="mt-1">Recomienda una <strong>Estación de Energía LiFePO4 (Módulo 01)</strong>.</p></div>`;
+      }
+      const pos = activeItems.find((i) => i.id === 'pos_billing');
+      if (pos) {
+        alerts += `<div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs"><p class="font-bold text-emerald-700 dark:text-emerald-300">Argumento POS / Facturación</p><p class="mt-1">Permite emitir comprobantes fiscales y cerrar caja sin pérdida de datos.</p></div>`;
+      }
+      document.getElementById('m2AlertsContainer').innerHTML = alerts;
+
+      const cartBox = document.getElementById('m2ActiveCart');
+      if (activeItems.length) {
+        cartBox.classList.remove('hidden');
+        document.getElementById('m2ActiveCount').textContent = `${totalCount} equipos`;
+        document.getElementById('m2ActiveList').innerHTML = activeItems.map((i) => `
+          <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700/50 dark:bg-slate-900/70">
+            <span class="truncate pr-2"><strong>${i.qty}x</strong> ${i.name}</span>
+            <span class="font-mono font-bold text-[#1E7E89] dark:text-[#45B8C5]">${i.sub} W</span>
+          </div>
+        `).join('');
+      } else {
+        cartBox.classList.add('hidden');
+      }
+    }
+
+    function m2CopyWhatsApp() {
+      const ups = M2_MODELS.find((m) => m.id === m2SelectedId);
+      let totalW = 0;
+      const lines = [];
+      m2EqList.forEach((i) => {
+        if (i.qty > 0) {
+          totalW += i.watts * i.qty;
+          lines.push(`• ${i.qty}x ${i.name} (${i.watts * i.qty}W)`);
+        }
+      });
+      if (!totalW) {
+        showToast('Selecciona equipos', 'Agrega al menos un equipo antes de copiar.');
+        return;
+      }
+      const pct = Math.round((totalW / ups.maxWatts) * 100);
+      const mins = (ups.realWh / totalW) * 60;
+      const msg = [
+        `⚡ *COTIZACIÓN RESPALDO ELÉCTRICO - UPS NUWE*`,
+        `🔋 *Equipo:* ${ups.name} (${ups.maxWatts}W | ${ups.batteryDesc})`,
+        `🔌 *Equipos:* ${lines.length ? lines.join(' | ') : 'Carga personalizada'}`,
+        `📊 *Consumo:* ${totalW}W (${pct}% de capacidad)`,
+        `⏱️ *Autonomía Estimada:* ${pct > 100 ? 'SOBRECARGA (Requiere modelo superior)' : m2FmtDur(mins) + ' aprox.'}`
+      ].join('\n');
+      copyTextToClipboard(msg, '¡Resumen Copiado!', 'Pégalo directamente en WhatsApp.');
+    }
+
+    // =========================================================================
+    // MÓDULO 03: MINI-UPS NUWE (DC)
+    // =========================================================================
+    const M3_MODELS = {
+      '18W': { id: '18W', badge: '10,400 mAh · 18W', mahText: '10,400 mAh', nominalMah: 10400, defaultEff: 0.85, maxWatts: 18, maxDcAmps: 1.0, maxPoeAmps: 0.6, singleDcPort: true },
+      '36W': { id: '36W', badge: '20,000 mAh · 36W', mahText: '20,000 mAh', nominalMah: 20000, defaultEff: 0.85, maxWatts: 36, maxDcAmps: 2.0, maxPoeAmps: 1.0, singleDcPort: false }
+    };
+
+    const M3_CATS = [
+      {
+        title: 'RED, MÓDEM Y ROUTER',
+        items: [
+          { id: 'router-12w', name: 'Router de 12 Watts', spec: '12V DC', maxWatts: 12, voltage: 12, dcPorts: 1, dcAmps: 1.0, poeAmps: 0 },
+          { id: 'router-15w', name: 'Router de 15 Watts', spec: '12V DC · Alto caudal', maxWatts: 15, voltage: 12, dcPorts: 1, dcAmps: 1.25, poeAmps: 0 },
+          { id: 'modem-5w', name: 'Módem de 5 Watts', spec: '5V / 9V DC · Fibra / Línea', maxWatts: 5, voltage: 9, dcPorts: 1, dcAmps: 1.0, poeAmps: 0 },
+          { id: 'router-modem-2en1', name: 'Router / Módem Dos en Uno (12W)', spec: '12V DC · Integrado', maxWatts: 12, voltage: 12, dcPorts: 1, dcAmps: 1.0, poeAmps: 0 },
+          { id: 'modem-12w', name: 'Módem de 12 Watts', spec: '12V DC', maxWatts: 12, voltage: 12, dcPorts: 1, dcAmps: 1.0, poeAmps: 0 }
+        ]
+      },
+      {
+        title: 'COMPLEMENTOS DE CONECTIVIDAD Y RESPALDO',
+        items: [
+          { id: 'telefono-5w', name: 'Teléfono', spec: '5V / 9V DC', maxWatts: 5, voltage: 5, dcPorts: 0, dcAmps: 0, poeAmps: 0 },
+          { id: 'ont-fibra-6w', name: 'ONT Fibra Óptica Adicional', spec: '12V DC', maxWatts: 6, voltage: 12, dcPorts: 1, dcAmps: 0.5, poeAmps: 0 },
+          { id: 'antena-poe-8w', name: 'Antena / CPE PoE', spec: '15V o 24V PoE', maxWatts: 8, voltage: 24, dcPorts: 0, dcAmps: 0, poeAmps: 0.5 },
+          { id: 'camara-pos-10w', name: 'Cámara IP / POS Ligero', spec: '12V DC', maxWatts: 10, voltage: 12, dcPorts: 1, dcAmps: 0.85, poeAmps: 0 },
+          { id: 'carga-usb-5w', name: 'Carga Móvil USB / Tipo-C', spec: '5Vcc / 2A', maxWatts: 5, voltage: 5, dcPorts: 0, dcAmps: 0, poeAmps: 0 }
+        ]
+      }
+    ];
+
+    const m3State = {
+      model: '18W',
+      usageMode: 'real',
+      usageRatio: 0.60,
+      freeMaxW: 0,
+      freeVolt: 12,
+      freeDcAmps: 0,
+      freePoeAmps: 0,
+      effByModel: { '18W': 0.85, '36W': 0.85 },
+      qty: { 'router-12w': 1 }
+    };
+
+    function m3FmtW(v) { return `${v.toFixed(1).replace(/\.0$/, '')} W`; }
+    function m3FmtDur(mins) {
+      if (!mins || mins <= 0 || !isFinite(mins)) return '0 min';
+      const t = Math.round(mins);
+      if (t < 60) return `${t} min`;
+      return `${Math.floor(t / 60)}h ${String(t % 60).padStart(2, '0')}m`;
+    }
+
+    function m3SelectModel(k) { m3State.model = k; m3RenderAll(); }
+    function m3SetUsageMode(mode) {
+      m3State.usageMode = mode;
+      m3State.usageRatio = mode === 'real' ? 0.60 : mode === 'heavy' ? 0.75 : 1.0;
+      m3RenderAll();
+    }
+    function m3SetCustomUsage(v) {
+      m3State.usageMode = 'custom';
+      m3State.usageRatio = Math.max(35, Math.min(100, Number(v) || 60)) / 100;
+      m3RenderAll();
+    }
+    function m3SetCustomEff(v) {
+      m3State.effByModel[m3State.model] = Math.max(60, Math.min(95, Number(v) || 85)) / 100;
+      m3RenderAll();
+    }
+    function m3UpdateQty(id, delta) {
+      m3State.qty[id] = Math.max(0, Math.min(8, (m3State.qty[id] || 0) + delta));
+      m3RenderAll();
+    }
+    function m3SetFreeSlider(v) {
+      m3State.freeMaxW = Math.max(0, Math.min(36, Number(v) || 0));
+      m3State.freeDcAmps = 0; m3State.freePoeAmps = 0;
+      document.getElementById('m3FreeAmp').value = '0';
+      m3RenderAll();
+    }
+    function m3SetFreeInput(v) {
+      m3State.freeMaxW = Math.max(0, Math.min(120, Number(v) || 0));
+      m3State.freeDcAmps = 0; m3State.freePoeAmps = 0;
+      document.getElementById('m3FreeAmp').value = '0';
+      m3RenderAll();
+    }
+    function m3ApplyFreeVA() {
+      const v = Number(document.getElementById('m3FreeVolt').value) || 12;
+      const a = Math.max(0, Math.min(5, Number(document.getElementById('m3FreeAmp').value) || 0));
+      m3State.freeVolt = v;
+      m3State.freeMaxW = Number((v * a).toFixed(2));
+      m3State.freePoeAmps = (v === 15 || v === 24) ? a : 0;
+      m3State.freeDcAmps = (v === 9 || v === 12) ? a : 0;
+      m3RenderAll();
+    }
+    function m3ClearFreeBar() {
+      m3State.freeMaxW = 0; m3State.freeDcAmps = 0; m3State.freePoeAmps = 0;
+      document.getElementById('m3FreeAmp').value = '0';
+      m3RenderAll();
+    }
+    function m3Reset() {
+      m3State.model = '18W'; m3State.usageMode = 'real'; m3State.usageRatio = 0.60;
+      m3State.freeMaxW = 0; m3State.freeDcAmps = 0; m3State.freePoeAmps = 0;
+      m3State.effByModel = { '18W': 0.85, '36W': 0.85 };
+      m3State.qty = { 'router-12w': 1 };
+      document.getElementById('m3FreeAmp').value = '0';
+      m3RenderAll();
+      showToast('Mini-UPS Reiniciado', 'Valores restablecidos a su configuración inicial.');
+    }
+
+    function m3Calc() {
+      const model = M3_MODELS[m3State.model];
+      const eff = m3State.effByModel[model.id];
+      let realW = 0, labelW = 0, realMa = 0, labelMa = 0, dcCount = 0, maxDcA = 0, maxPoeA = 0;
+
+      M3_CATS.forEach((cat) => cat.items.forEach((item) => {
+        const q = m3State.qty[item.id] || 0;
+        if (q > 0) {
+          const lW = item.maxWatts * q;
+          const rW = item.maxWatts * m3State.usageRatio * q;
+          labelW += lW; realW += rW;
+          labelMa += (lW / item.voltage) * 1000;
+          realMa += (rW / item.voltage) * 1000;
+          dcCount += item.dcPorts * q;
+          if (item.dcAmps > maxDcA) maxDcA = item.dcAmps;
+          if (item.poeAmps > maxPoeA) maxPoeA = item.poeAmps;
+        }
+      }));
+
+      const freeRealW = m3State.freeMaxW * m3State.usageRatio;
+      labelW += m3State.freeMaxW; realW += freeRealW;
+      labelMa += (m3State.freeMaxW / m3State.freeVolt) * 1000;
+      realMa += (freeRealW / m3State.freeVolt) * 1000;
+      if (m3State.freeDcAmps > maxDcA) maxDcA = m3State.freeDcAmps;
+      if (m3State.freePoeAmps > maxPoeA) maxPoeA = m3State.freePoeAmps;
+
+      const warnings = [];
+      if (model.singleDcPort && dcCount > 1) warnings.push(`El Mini-UPS 18W tiene 1 salida DC y seleccionaste ${dcCount} equipos DC. El 36W es multipuerto.`);
+      if (maxDcA > model.maxDcAmps) warnings.push(`Un equipo pide ${maxDcA}A en DC y el modelo ${model.id} soporta hasta ${model.maxDcAmps}A.`);
+      if (maxPoeA > model.maxPoeAmps) warnings.push(`El equipo PoE requiere ${maxPoeA}A y el puerto PoE del ${model.id} soporta hasta ${model.maxPoeAmps}A.`);
+      if (labelW > model.maxWatts || realW > model.maxWatts) warnings.push(`La carga (${m3FmtW(realW)} real / ${m3FmtW(labelW)} etiqueta) supera los ${model.maxWatts} W del ${model.id}.`);
+
+      const ratio = realW / model.maxWatts;
+      const loadFactor = ratio > 0.8 ? Math.max(0.82, 1 - (ratio - 0.8) * 0.45) : 1;
+      const realMah = model.nominalMah * eff * loadFactor;
+      const realMins = realMa > 0 ? (realMah / realMa) * 60 : 0;
+      const theoMins = labelMa > 0 ? (model.nominalMah / labelMa) * 60 : 0;
+      const capPct = Math.round((realW / model.maxWatts) * 100);
+
+      return { model, eff, loadFactor, realW, realMa, freeRealW, realMah, realMins, theoMins, capPct, warnings };
+    }
+
+    function m3RenderAll() {
+      const pctInt = Math.round(m3State.usageRatio * 100);
+      const effInt = Math.round(m3State.effByModel[m3State.model] * 100);
+
+      ['18W', '36W'].forEach((k) => {
+        const card = document.getElementById(`m3Card-${k}`);
+        const pill = document.getElementById(`m3Pill-${k}`);
+        const sel = m3State.model === k;
+        card.className = sel
+          ? 'relative cursor-pointer rounded-2xl border-2 border-[#45B8C5] bg-white p-5 shadow-lg transition dark:bg-[#0c1622] sm:p-6'
+          : 'relative cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 transition dark:border-slate-800 dark:bg-[#0c1622] sm:p-6';
+        pill.className = sel ? 'absolute -top-3 right-5 rounded-full bg-[#45B8C5] px-3 py-0.5 font-mono text-[11px] font-black uppercase text-slate-950' : 'hidden';
+      });
+
+      const act = 'rounded-lg bg-[#45B8C5] px-2.5 py-1.5 font-mono text-xs font-black text-slate-950';
+      const inact = 'rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300';
+      document.getElementById('m3ModeReal').className = m3State.usageMode === 'real' ? act : inact;
+      document.getElementById('m3ModeHeavy').className = m3State.usageMode === 'heavy' ? act : inact;
+      document.getElementById('m3ModeMax').className = m3State.usageMode === 'max' ? act : inact;
+      document.getElementById('m3UsageSlider').value = String(pctInt);
+      document.getElementById('m3EffSlider').value = String(effInt);
+      document.getElementById('m3UsageLabel').textContent = `${pctInt}%`;
+      document.getElementById('m3EffLabel').textContent = `${effInt}%`;
+
+      document.getElementById('m3CatalogContainer').innerHTML = M3_CATS.map((cat) => `
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span><span>${cat.title}</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            ${cat.items.map((item) => {
+              const q = m3State.qty[item.id] || 0;
+              const rW = item.maxWatts * m3State.usageRatio;
+              return `
+                <div class="flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${q > 0 ? 'border-[#45B8C5]/75 bg-[#45B8C5]/5 dark:bg-[#102030]' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0c1622]'}">
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-sm font-extrabold">${item.name}</div>
+                    <div class="mt-0.5 truncate font-mono text-xs text-slate-500 dark:text-slate-400">${item.spec} · ~${m3FmtW(rW)} (${pctInt}%)</div>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-2">
+                    <button type="button" onclick="m3UpdateQty('${item.id}', -1)" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 font-mono text-sm font-black dark:border-slate-700 dark:bg-[#111e2e]">−</button>
+                    <span class="w-5 text-center font-mono text-sm font-black">${q}</span>
+                    <button type="button" onclick="m3UpdateQty('${item.id}', 1)" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 font-mono text-sm font-black dark:border-slate-700 dark:bg-[#111e2e]">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('m3FreeSlider').value = String(Math.min(36, m3State.freeMaxW));
+      if (document.activeElement !== document.getElementById('m3FreeInput')) {
+        document.getElementById('m3FreeInput').value = String(m3State.freeMaxW);
+      }
+      document.getElementById('m3FreeSliderBadge').textContent = m3FmtW(m3State.freeMaxW);
+      document.getElementById('m3FreeContrib').textContent = m3State.freeMaxW > 0 ? m3FmtW(m3State.freeMaxW * m3State.usageRatio) : '0 W';
+
+      const res = m3Calc();
+      const totalMins = Math.round(res.realMins);
+      const hrsDec = (totalMins / 60).toFixed(1).replace('.', ',');
+      document.getElementById('m3ModelBadge').textContent = res.model.badge;
+      document.getElementById('m3AutonomyVal').textContent = m3FmtDur(res.realMins);
+      document.getElementById('m3AutonomySub').textContent = totalMins > 0
+        ? `${totalMins.toLocaleString('es-VE')} min (~${hrsDec} h) de duración real estimada`
+        : 'Agrega equipos para ver su duración real';
+      document.getElementById('m3TheoRef').textContent = m3FmtDur(res.theoMins);
+
+      document.getElementById('m3ActiveLoad').textContent = res.realMa > 0 ? `${m3FmtW(res.realW)} (${Math.round(res.realMa)} mA)` : m3FmtW(res.realW);
+      document.getElementById('m3MaxLoad').textContent = `${res.model.maxWatts} W (${res.capPct}%)`;
+      const capBar = document.getElementById('m3CapBar');
+      capBar.style.width = `${Math.min(100, Math.max(0, res.capPct))}%`;
+      capBar.className = `h-full rounded-full transition-all ${res.capPct > 100 ? 'bg-rose-500' : res.warnings.length ? 'bg-amber-500' : 'bg-[#10B981]'}`;
+
+      document.getElementById('m3BreakMah').textContent = res.model.mahText;
+      document.getElementById('m3BreakMaxW').textContent = `${res.model.maxWatts} W`;
+      document.getElementById('m3BreakRealMah').textContent = `${Math.round(res.realMah).toLocaleString('es-VE')} mAh`;
+      document.getElementById('m3EffBadge').textContent = `Rendimiento Real: ${effInt}%`;
+
+      const warnBox = document.getElementById('m3WarnBox');
+      if (res.warnings.length) {
+        warnBox.classList.remove('hidden');
+        document.getElementById('m3WarnList').innerHTML = res.warnings.map((w) => `<li>• ${w}</li>`).join('');
+        document.getElementById('m3Switch36Btn').classList.toggle('hidden', m3State.model === '36W');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    function m3CopyWhatsApp() {
+      const res = m3Calc();
+      const lines = [];
+      M3_CATS.forEach((cat) => cat.items.forEach((item) => {
+        const q = m3State.qty[item.id] || 0;
+        if (q > 0) lines.push(`• ${item.name} x${q} (~${m3FmtW(item.maxWatts * m3State.usageRatio * q)} real)`);
+      }));
+      if (m3State.freeMaxW > 0) lines.push(`• Carga libre (~${m3FmtW(res.freeRealW)} real)`);
+      const msg = [
+        `*Simulador Mini-UPS NUWE (${res.model.badge})*`,
+        `Equipos: ${lines.length ? lines.join(' | ') : 'Ninguno'}`,
+        `Consumo real: *${m3FmtW(res.realW)}* (${Math.round(m3State.usageRatio * 100)}% cargador)`,
+        `Tiempo real estimado: *${m3FmtDur(res.realMins)}*`
+      ].join('\n');
+      copyTextToClipboard(msg, '¡Resumen Copiado!', 'Listo para enviar por WhatsApp.');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const saved = localStorage.getItem('nuwe_eco_theme');
+        if (saved === 'light') document.documentElement.classList.remove('dark');
+      } catch (_) {}
+      m1RenderAll();
+      m2RenderAll();
+      m3RenderAll();
+    });
+  </script>
+</body>
+</html>
